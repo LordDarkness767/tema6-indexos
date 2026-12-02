@@ -1,33 +1,46 @@
-/* Lògica de la interfície: navegació de diapositives i motor del test. */
+/* Lògica de la interfície: navegació de diapositives, selector de presentació i motor del test. */
 (function () {
   "use strict";
 
-  const SLIDES = window.SLIDES || [];
-  const QUIZ = window.QUIZ || [];
-  const BLOCS = {
-    1: "Bloc 1 · Per què necessitem índexs",
-    2: "Bloc 2 · Índexs en general",
-    3: "Bloc 3 · Índexs a MySQL 8",
-    4: "Bloc 4 · Optimització de consultes"
+  const DECKS = window.DECKS || {};
+  const ORDER = window.DECK_ORDER || Object.keys(DECKS);
+  const QUIZ_ALL = window.QUIZ_ALL || [];
+  const LETTERS = ["A", "B", "C", "D"];
+
+  const $ = (id) => document.getElementById(id);
+
+  const state = {
+    view: "slides",
+    deck: ORDER[0] || "tema5",
+    quizDeck: "tots",
+    index: {}
   };
+  ORDER.forEach((id) => { state.index[id] = 0; });
 
   /* ---------------------------------------------------------
      Vistes (pestanyes)
      --------------------------------------------------------- */
   const tabs = Array.from(document.querySelectorAll(".tab"));
   const views = {
-    slides: document.getElementById("view-slides"),
-    quiz: document.getElementById("view-quiz")
+    slides: $("view-slides"),
+    quiz: $("view-quiz")
   };
 
-  function showView(name) {
+  function syncHash() {
+    if (state.view === "quiz") {
+      history.replaceState(null, "", "#test/" + state.quizDeck);
+    } else {
+      const idx = state.index[state.deck] || 0;
+      history.replaceState(null, "", "#" + state.deck + "/slide-" + (idx + 1));
+    }
+  }
+
+  function showView(name, opts) {
+    if (!views[name]) return;
+    state.view = name;
     Object.entries(views).forEach(([k, el]) => el.classList.toggle("is-active", k === name));
     tabs.forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
-    if (name === "slides") {
-      history.replaceState(null, "", "#slide-" + (slideIndex + 1));
-    } else {
-      history.replaceState(null, "", "#test");
-    }
+    if (!opts || !opts.skipHash) syncHash();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -37,38 +50,86 @@
 
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
-    if (go) {
-      e.preventDefault();
-      showView(go.dataset.go);
+    if (!go) return;
+    e.preventDefault();
+    if (go.dataset.go === "quiz") {
+      setQuizDeck(state.deck);
     }
+    showView(go.dataset.go);
   });
+
+  /* ---------------------------------------------------------
+     Selector de presentació
+     --------------------------------------------------------- */
+  const deckSwitchEl = $("deck-switch");
+
+  function renderDeckSwitch() {
+    deckSwitchEl.innerHTML = "";
+    ORDER.forEach((id) => {
+      const d = DECKS[id];
+      if (!d) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "deck-pill" + (state.deck === id ? " is-active" : "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", state.deck === id ? "true" : "false");
+      b.innerHTML =
+        '<span class="pill-code">' + d.code + "</span>" +
+        '<span class="pill-txt"><strong>' + d.name + "</strong>" +
+        "<small>" + d.slides.length + " diapositives</small></span>";
+      b.addEventListener("click", () => {
+        setDeck(id);
+        syncHash();
+      });
+      deckSwitchEl.appendChild(b);
+    });
+  }
+
+  function setDeck(id) {
+    if (!DECKS[id]) return;
+    state.deck = id;
+    document.documentElement.dataset.deck = id;
+    renderDeckSwitch();
+    renderDots();
+    renderSlide();
+  }
 
   /* ---------------------------------------------------------
      Diapositives
      --------------------------------------------------------- */
-  const slideEl = document.getElementById("slide");
-  const badgeEl = document.getElementById("slide-bloc");
-  const counterEl = document.getElementById("slide-counter");
-  const barEl = document.getElementById("progress-bar");
-  const dotsEl = document.getElementById("dots");
-  const prevBtn = document.getElementById("prev");
-  const nextBtn = document.getElementById("next");
+  const slideEl = $("slide");
+  const badgeEl = $("slide-bloc");
+  const counterEl = $("slide-counter");
+  const barEl = $("progress-bar");
+  const dotsEl = $("dots");
+  const prevBtn = $("prev");
+  const nextBtn = $("next");
 
-  let slideIndex = 0;
+  function currentDeck() {
+    return DECKS[state.deck] || { slides: [], blocks: {} };
+  }
 
-  // Dots
-  SLIDES.forEach((s, i) => {
-    const b = document.createElement("button");
-    b.className = "dot" + (s.kind === "bloc" ? " is-bloc" : "");
-    b.type = "button";
-    b.title = "Diapositiva " + (i + 1) + " · " + (s.title || "");
-    b.addEventListener("click", () => goToSlide(i));
-    dotsEl.appendChild(b);
-  });
+  function renderDots() {
+    const { slides } = currentDeck();
+    dotsEl.innerHTML = "";
+    slides.forEach((s, i) => {
+      const b = document.createElement("button");
+      b.className = "dot" + (s.kind === "bloc" ? " is-bloc" : "");
+      b.type = "button";
+      b.title = "Diapositiva " + (i + 1) + " · " + (s.title || "");
+      b.addEventListener("click", () => goToSlide(i));
+      dotsEl.appendChild(b);
+    });
+  }
 
   function renderSlide() {
-    const s = SLIDES[slideIndex];
-    if (!s) return;
+    const deck = currentDeck();
+    const slides = deck.slides;
+    if (!slides.length) return;
+
+    const i = Math.max(0, Math.min(slides.length - 1, state.index[state.deck] || 0));
+    state.index[state.deck] = i;
+    const s = slides[i];
 
     let cls = "slide";
     if (s.kind === "cover") cls += " cover";
@@ -84,101 +145,205 @@
       slideEl.innerHTML = s.html;
     }
 
-    badgeEl.textContent = BLOCS[s.bloc] || "Tema 6 · Índexos";
-    counterEl.textContent = slideIndex + 1 + " / " + SLIDES.length;
-    barEl.style.width = ((slideIndex + 1) / SLIDES.length) * 100 + "%";
+    badgeEl.textContent = deck.blocks[s.bloc] || deck.full;
+    counterEl.textContent = i + 1 + " / " + slides.length;
+    barEl.style.width = ((i + 1) / slides.length) * 100 + "%";
 
-    prevBtn.disabled = slideIndex === 0;
-    nextBtn.disabled = slideIndex === SLIDES.length - 1;
+    prevBtn.disabled = i === 0;
+    nextBtn.disabled = i === slides.length - 1;
 
-    Array.from(dotsEl.children).forEach((d, i) => {
-      d.classList.toggle("is-current", i === slideIndex);
+    Array.from(dotsEl.children).forEach((d, k) => {
+      d.classList.toggle("is-current", k === i);
     });
 
-    history.replaceState(null, "", "#slide-" + (slideIndex + 1));
+    if (state.view === "slides") syncHash();
   }
+
   function goToSlide(i) {
-    slideIndex = Math.max(0, Math.min(SLIDES.length - 1, i));
+    const total = currentDeck().slides.length;
+    state.index[state.deck] = Math.max(0, Math.min(total - 1, i));
     renderSlide();
   }
 
-  prevBtn.addEventListener("click", () => goToSlide(slideIndex - 1));
-  nextBtn.addEventListener("click", () => goToSlide(slideIndex + 1));
+  prevBtn.addEventListener("click", () => goToSlide((state.index[state.deck] || 0) - 1));
+  nextBtn.addEventListener("click", () => goToSlide((state.index[state.deck] || 0) + 1));
 
   document.addEventListener("keydown", (e) => {
-    if (!views.slides.classList.contains("is-active")) return;
     if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
 
-    if (e.key === "ArrowLeft") {
+    if (state.view === "slides") {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goToSlide((state.index[state.deck] || 0) - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goToSlide((state.index[state.deck] || 0) + 1);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        goToSlide(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        goToSlide(currentDeck().slides.length - 1);
+      }
+      return;
+    }
+
+    // Dreceres durant el test
+    if (playPanel.hidden) return;
+    const options = Array.from(optionsEl.children);
+    if (/^[1-4]$/.test(e.key)) {
+      const opt = options[Number(e.key) - 1];
+      if (opt && !opt.disabled) opt.click();
+    } else if (/^[a-dA-D]$/.test(e.key)) {
+      const opt = options[LETTERS.indexOf(e.key.toUpperCase())];
+      if (opt && !opt.disabled) opt.click();
+    } else if (e.key === "Enter" && !nextBtnQuiz.hidden) {
       e.preventDefault();
-      goToSlide(slideIndex - 1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      goToSlide(slideIndex + 1);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      goToSlide(0);
-    } else if (e.key === "End") {
-      e.preventDefault();
-      goToSlide(SLIDES.length - 1);
+      nextBtnQuiz.click();
     }
   });
 
   /* ---------------------------------------------------------
-     Test
+     Test: selector de deck
      --------------------------------------------------------- */
-  const startPanel = document.getElementById("quiz-start");
-  const playPanel = document.getElementById("quiz-play");
-  const resultPanel = document.getElementById("quiz-result");
-  const beginBtn = document.getElementById("quiz-begin");
-  const shuffleBox = document.getElementById("shuffle");
-  const progressText = document.getElementById("quiz-progress-text");
-  const scoreEl = document.getElementById("quiz-score");
-  const quizBar = document.getElementById("quiz-bar");
-  const blocEl = document.getElementById("quiz-bloc");
-  const questionEl = document.getElementById("quiz-q");
-  const optionsEl = document.getElementById("quiz-options");
-  const feedbackEl = document.getElementById("quiz-feedback");
-  const feedbackTitle = document.getElementById("quiz-feedback-title");
-  const feedbackWhy = document.getElementById("quiz-feedback-why");
-  const nextBtnQuiz = document.getElementById("quiz-next");
-  const restartBtn = document.getElementById("quiz-restart");
+  const startPanel = $("quiz-start");
+  const playPanel = $("quiz-play");
+  const resultPanel = $("quiz-result");
+  const beginBtn = $("quiz-begin");
+  const shuffleBox = $("shuffle");
+  const countSelect = $("quiz-count");
+  const progressText = $("quiz-progress-text");
+  const scoreEl = $("quiz-score");
+  const quizBar = $("quiz-bar");
+  const deckEl = $("quiz-deck");
+  const blocEl = $("quiz-bloc");
+  const questionEl = $("quiz-q");
+  const optionsEl = $("quiz-options");
+  const feedbackEl = $("quiz-feedback");
+  const feedbackTitle = $("quiz-feedback-title");
+  const feedbackWhy = $("quiz-feedback-why");
+  const nextBtnQuiz = $("quiz-next");
+  const restartBtn = $("quiz-restart");
+  const quizDecksEl = $("quiz-decks");
 
-  document.getElementById("quiz-total-start").textContent = QUIZ.length;
+  $("quiz-total-start").textContent = QUIZ_ALL.length;
 
-  const LETTERS = ["A", "B", "C", "D"];
+  function quizPool() {
+    if (state.quizDeck === "tots") return QUIZ_ALL;
+    return DECKS[state.quizDeck] ? DECKS[state.quizDeck].quiz : [];
+  }
 
-  let order = [];
-  let pos = 0;
-  let score = 0;
-  let answered = false;
-  let wrong = [];
+  function quizDeckLabel() {
+    if (state.quizDeck === "tots") return "Tots dos temes";
+    return DECKS[state.quizDeck] ? DECKS[state.quizDeck].full : "Test";
+  }
+
+  function renderQuizDecks() {
+    quizDecksEl.innerHTML = "";
+
+    const options = ORDER.map((id) => ({
+      id,
+      title: "Tema " + (id === "tema5" ? "5" : "6") + " · " + DECKS[id].name,
+      count: DECKS[id].quiz.length,
+      desc: DECKS[id].desc
+    }));
+    options.push({
+      id: "tots",
+      title: "Tots dos temes",
+      count: QUIZ_ALL.length,
+      desc: "Barreja preguntes de Taules i d'Índexs en un sol test."
+    });
+
+    options.forEach((opt) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice" + (state.quizDeck === opt.id ? " is-active" : "");
+      b.setAttribute("aria-pressed", state.quizDeck === opt.id ? "true" : "false");
+      b.innerHTML =
+        '<span class="choice-top"><strong>' + opt.title + "</strong>" +
+        "<em>" + opt.count + " preguntes</em></span>" +
+        '<span class="choice-desc">' + opt.desc + "</span>";
+      b.addEventListener("click", () => setQuizDeck(opt.id));
+      quizDecksEl.appendChild(b);
+    });
+
+    $("quiz-meta-deck").textContent = quizDeckLabel();
+    renderCountOptions();
+  }
+
+  function renderCountOptions() {
+    const total = quizPool().length;
+    const previous = countSelect.value || "all";
+    const values = [10, 25, 50].filter((n) => n < total);
+    values.push("all");
+
+    countSelect.innerHTML = values
+      .map((v) => {
+        const label = v === "all" ? "Totes (" + total + ")" : v + " preguntes";
+        return '<option value="' + v + '">' + label + "</option>";
+      })
+      .join("");
+
+    countSelect.value = values.map(String).includes(previous)
+      ? previous
+      : "all";
+  }
+
+  function setQuizDeck(id) {
+    if (id !== "tots" && !DECKS[id]) return;
+    state.quizDeck = id;
+    Array.from(quizDecksEl.children).forEach((b, i) => {
+      const ids = ORDER.concat("tots");
+      const active = ids[i] === id;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    $("quiz-meta-deck").textContent = quizDeckLabel();
+    renderCountOptions();
+    if (state.view === "quiz") syncHash();
+  }
+
+  /* ---------------------------------------------------------
+     Test: motor
+     --------------------------------------------------------- */
+  let session = null;
+
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
 
   function startQuiz() {
-    order = QUIZ.map((_, i) => i);
-    if (shuffleBox.checked) {
-      for (let i = order.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [order[i], order[j]] = [order[j], order[i]];
-      }
-    }
-    pos = 0;
-    score = 0;
-    wrong = [];
+    const pool = quizPool().slice();
+    if (!pool.length) return;
+    if (shuffleBox.checked) shuffleArray(pool);
+
+    const wanted = countSelect.value;
+    const questions = wanted === "all" ? pool : pool.slice(0, Number(wanted));
+
+    session = { questions, pos: 0, score: 0, wrong: [], answered: false };
+
     startPanel.hidden = true;
     resultPanel.hidden = true;
     playPanel.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
     renderQuestion();
   }
 
   function renderQuestion() {
-    const q = QUIZ[order[pos]];
-    answered = false;
+    const q = session.questions[session.pos];
+    session.answered = false;
 
-    progressText.textContent = "Pregunta " + (pos + 1) + " de " + order.length;
-    scoreEl.textContent = score + (score === 1 ? " encert" : " encerts");
-    quizBar.style.width = (pos / order.length) * 100 + "%";
-    blocEl.textContent = "Bloc " + q.bloc;
+    progressText.textContent = "Pregunta " + (session.pos + 1) + " de " + session.questions.length;
+    scoreEl.textContent = session.score + (session.score === 1 ? " encert" : " encerts");
+    quizBar.style.width = (session.pos / session.questions.length) * 100 + "%";
+
+    const deck = DECKS[q.deck];
+    deckEl.textContent = deck ? deck.full : "";
+    blocEl.textContent = (deck && deck.blocks[q.bloc]) || "Pregunta";
     questionEl.textContent = q.q;
 
     optionsEl.innerHTML = "";
@@ -186,7 +351,12 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "option";
-      btn.innerHTML = '<span class="key">' + LETTERS[i] + "</span><span>" + text + "</span>";
+      const key = document.createElement("span");
+      key.className = "key";
+      key.textContent = LETTERS[i];
+      const label = document.createElement("span");
+      label.textContent = text;
+      btn.append(key, label);
       btn.addEventListener("click", () => answer(i, q));
       optionsEl.appendChild(btn);
     });
@@ -194,12 +364,13 @@
     feedbackEl.hidden = true;
     feedbackEl.className = "feedback";
     nextBtnQuiz.hidden = true;
-    nextBtnQuiz.textContent = pos === order.length - 1 ? "Veure resultat →" : "Següent →";
+    nextBtnQuiz.textContent =
+      session.pos === session.questions.length - 1 ? "Veure resultat →" : "Següent →";
   }
 
   function answer(choice, q) {
-    if (answered) return;
-    answered = true;
+    if (session.answered) return;
+    session.answered = true;
 
     const buttons = Array.from(optionsEl.children);
     buttons.forEach((b, i) => {
@@ -210,12 +381,12 @@
 
     const ok = choice === q.correct;
     if (ok) {
-      score += 1;
-      scoreEl.textContent = score + (score === 1 ? " encert" : " encerts");
+      session.score += 1;
+      scoreEl.textContent = session.score + (session.score === 1 ? " encert" : " encerts");
       feedbackEl.className = "feedback is-ok";
       feedbackTitle.textContent = "Correcte!";
     } else {
-      wrong.push({ q, choice });
+      session.wrong.push({ q, choice });
       feedbackEl.className = "feedback is-no";
       feedbackTitle.textContent = "Incorrecte. La resposta és " + LETTERS[q.correct] + ".";
     }
@@ -223,15 +394,17 @@
     feedbackWhy.textContent = q.why;
     feedbackEl.hidden = false;
     nextBtnQuiz.hidden = false;
+    nextBtnQuiz.focus({ preventScroll: true });
   }
 
   nextBtnQuiz.addEventListener("click", () => {
-    if (!answered) return;
-    pos += 1;
-    if (pos >= order.length) {
+    if (!session || !session.answered) return;
+    session.pos += 1;
+    if (session.pos >= session.questions.length) {
       showResult();
     } else {
       renderQuestion();
+      questionEl.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   });
 
@@ -239,64 +412,148 @@
     playPanel.hidden = true;
     resultPanel.hidden = false;
 
-    const total = order.length;
-    const pct = Math.round((score / total) * 100);
+    const total = session.questions.length;
+    const pct = total ? Math.round((session.score / total) * 100) : 0;
 
-    document.getElementById("result-score").textContent = score;
-    document.getElementById("result-total").textContent = "/ " + total;
-
-    const ring = document.querySelector(".score-ring");
-    ring.style.setProperty("--pct", pct + "%");
+    $("result-score").textContent = session.score;
+    $("result-total").textContent = "/ " + total;
+    document.querySelector(".score-ring").style.setProperty("--pct", pct + "%");
 
     let title, msg;
     if (pct >= 90) {
       title = "Excel·lent!";
-      msg = "Domines el tema. Repassa igualment els casos on l'índex no s'usa.";
+      msg = "Domines el temari. Fes una passada ràpida pels errors i prova l'altre tema.";
     } else if (pct >= 75) {
       title = "Molt bé!";
-      msg = "Tens la base clara. Revisa les preguntes fallades i fes una segona passada.";
+      msg = "Tens la base clara. Revisa les preguntes fallades i repeteix el test.";
     } else if (pct >= 50) {
       title = "Vas pel bon camí";
-      msg = "Repassa el bloc 2 (tipus i selectivitat) i el bloc 3 (EXPLAIN i InnoDB).";
+      msg = "Torna a les diapositives dels blocs on has fallat i prova-ho de nou.";
     } else {
       title = "Cal repassar";
-      msg = "Torna a les diapositives, especialment la regla del prefix esquerre i els casos on l'índex no serveix.";
+      msg = "Llegeix amb calma les diapositives i fes el test per blocs més petits.";
     }
-    document.getElementById("result-title").textContent = title;
-    document.getElementById("result-msg").textContent = msg + " (" + pct + "% d'encerts)";
+    $("result-title").textContent = title;
+    $("result-msg").textContent = msg + " (" + pct + "% d'encerts)";
 
-    const review = document.getElementById("result-review");
+    const review = $("result-review");
     review.innerHTML = "";
-    if (wrong.length === 0) {
-      review.innerHTML = '<div class="review-item" style="border-left-color:var(--green);background:var(--green-bg)"><p class="rq">Cap error. Enhorabona!</p></div>';
+    if (session.wrong.length === 0) {
+      review.innerHTML =
+        '<div class="review-item is-perfect"><p class="rq">Cap error. Enhorabona!</p></div>';
     } else {
-      wrong.forEach(({ q }) => {
+      session.wrong.forEach(({ q }) => {
+        const deck = DECKS[q.deck];
+        const label = deck
+          ? deck.code + " · " + ((deck.blocks && deck.blocks[q.bloc]) || "")
+          : "";
         const div = document.createElement("div");
         div.className = "review-item";
-        div.innerHTML =
-          '<p class="rq">' + q.q + "</p>" +
-          '<p class="ra">Resposta correcta: <b>' + q.options[q.correct] + "</b><br>" + q.why + "</p>";
+
+        const deckLine = document.createElement("p");
+        deckLine.className = "review-deck";
+        deckLine.textContent = label;
+
+        const question = document.createElement("p");
+        question.className = "rq";
+        question.textContent = q.q;
+
+        const answer = document.createElement("p");
+        answer.className = "ra";
+        answer.append(document.createTextNode("Resposta correcta: "));
+        const strong = document.createElement("b");
+        strong.textContent = q.options[q.correct];
+        answer.append(strong, document.createElement("br"), document.createTextNode(q.why));
+
+        div.append(deckLine, question, answer);
         review.appendChild(div);
       });
     }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   beginBtn.addEventListener("click", startQuiz);
   restartBtn.addEventListener("click", () => {
     resultPanel.hidden = true;
     startPanel.hidden = false;
+    renderQuizDecks();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  /* ---------------------------------------------------------
+     Hash routing
+     --------------------------------------------------------- */
+  function clampIndex(deckId, n) {
+    const total = DECKS[deckId] ? DECKS[deckId].slides.length : 0;
+    return Math.max(0, Math.min(Math.max(total - 1, 0), n));
+  }
+
+  function readHash() {
+    const h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (!h) return;
+
+    if (h === "test") {
+      state.view = "quiz";
+      state.quizDeck = "tots";
+      return;
+    }
+    if (h.indexOf("test/") === 0) {
+      const id = h.slice(5);
+      if (id === "tots" || DECKS[id]) {
+        state.view = "quiz";
+        state.quizDeck = id;
+      }
+      return;
+    }
+
+    let m = h.match(/^([a-z0-9]+)\/slide-(\d+)$/);
+    if (m && DECKS[m[1]]) {
+      state.view = "slides";
+      state.deck = m[1];
+      state.index[m[1]] = clampIndex(m[1], parseInt(m[2], 10) - 1);
+      return;
+    }
+
+    // Compatibilitat amb els enllaços antics (#slide-12, sense tema).
+    m = h.match(/^slide-(\d+)$/);
+    if (m) {
+      state.view = "slides";
+      state.deck = DECKS.tema6 ? "tema6" : state.deck;
+      state.index[state.deck] = clampIndex(state.deck, parseInt(m[1], 10) - 1);
+    }
+  }
+
+  window.addEventListener("hashchange", () => {
+    readHash();
+    document.documentElement.dataset.deck = state.deck;
+    renderDeckSwitch();
+    renderDots();
+    renderSlide();
+    if (state.view === "quiz") {
+      // Un enllaç directe al test sempre comença a la pantalla inicial.
+      session = null;
+      playPanel.hidden = true;
+      resultPanel.hidden = true;
+      startPanel.hidden = false;
+      showView("quiz", { skipHash: true });
+      setQuizDeck(state.quizDeck);
+    } else {
+      showView("slides", { skipHash: true });
+    }
   });
 
   /* ---------------------------------------------------------
      Arrencada
      --------------------------------------------------------- */
-  const hash = location.hash || "";
-  if (hash === "#test") {
-    showView("quiz");
-  } else {
-    const m = hash.match(/^#slide-(\d+)$/);
-    if (m) slideIndex = Math.max(0, Math.min(SLIDES.length - 1, parseInt(m[1], 10) - 1));
-    showView("slides");
-    renderSlide();
-  }
+  readHash();
+  document.documentElement.dataset.deck = state.deck;
+
+  renderDeckSwitch();
+  renderQuizDecks();
+  renderDots();
+  renderSlide();
+
+  showView(state.view, { skipHash: true });
+  syncHash();
 })();

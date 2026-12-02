@@ -27,7 +27,7 @@ if (-not (Test-Path ".git")) {
     git init -b main | Out-Null
 }
 git add -A
-git commit -m "Web del Tema 6: Indexos" 2>$null | Out-Null
+git commit -m "Web dels temes 5 i 6: Taules i Indexos" 2>$null | Out-Null
 
 $visibilidad = if ($Private) { "--private" } else { "--public" }
 gh repo create $Repo $visibilidad --source=. --remote=origin --push

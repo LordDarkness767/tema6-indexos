@@ -1,8 +1,8 @@
-# Fitxers de treball i font original (no es publiquen)
-tema06.pdf
+# Fitxers de treball i fonts originals (no es publiquen)
+Tema05*.pdf
 Tema06*.pdf
-_texto.txt
-_extraer.py
+_texto*.txt
+_extraer*.py
 __pycache__/
 *.pyc
 .env
