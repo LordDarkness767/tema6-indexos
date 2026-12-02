@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tema 6 · Índexos · Base de dades</title>
+  <meta name="description" content="Diapositives i test del Tema 6: Índexos (DDL) — M0484 Base de dades.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">T6</span>
+      <div class="brand-txt">
+        <strong>Índexos</strong>
+        <span>M0484 · Base de dades</span>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Seccions">
+      <button class="tab is-active" data-view="slides">Diapositives</button>
+      <button class="tab" data-view="quiz">Test</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===================== DIAPOSITIVES ===================== -->
+    <section id="view-slides" class="view is-active">
+      <div class="deck">
+        <div class="deck-top">
+          <span id="slide-bloc" class="badge">Tema 6</span>
+          <span id="slide-counter" class="counter">1 / 38</span>
+        </div>
+
+        <article id="slide" class="slide" aria-live="polite"></article>
+
+        <div class="progress"><div id="progress-bar"></div></div>
+
+        <div class="deck-nav">
+          <button id="prev" class="nav-btn" aria-label="Diapositiva anterior">← Anterior</button>
+          <div id="dots" class="dots" aria-hidden="true"></div>
+          <button id="next" class="nav-btn" aria-label="Diapositiva següent">Següent →</button>
+        </div>
+
+        <p class="hint">Fes servir les fletxes ← → del teclat per navegar.</p>
+      </div>
+    </section>
+
+    <!-- ===================== TEST ===================== -->
+    <section id="view-quiz" class="view">
+      <div class="quiz-shell">
+        <section id="quiz-start" class="panel">
+          <span class="badge">Test</span>
+          <h2>Preguntes del tema</h2>
+          <p class="muted">
+            Preguntes seleccionades dels quatre blocs. Cada resposta s'explica
+            de seguida, així que serveix per repassar, no només per puntuar.
+          </p>
+          <ul class="quiz-meta">
+            <li><strong id="quiz-total-start">0</strong> preguntes</li>
+            <li>4 blocs</li>
+            <li>Correcció immediata</li>
+          </ul>
+          <label class="switch">
+            <input type="checkbox" id="shuffle">
+            <span>Barreja l'ordre de les preguntes</span>
+          </label>
+          <button id="quiz-begin" class="btn primary">Comença el test</button>
+        </section>
+
+        <section id="quiz-play" class="panel" hidden>
+          <div class="quiz-head">
+            <span id="quiz-progress-text" class="counter">Pregunta 1</span>
+            <span id="quiz-score" class="score">0 encerts</span>
+          </div>
+          <div class="progress"><div id="quiz-bar"></div></div>
+
+          <span id="quiz-bloc" class="badge small"></span>
+          <h3 id="quiz-q" class="quiz-q"></h3>
+
+          <div id="quiz-options" class="options"></div>
+
+          <div id="quiz-feedback" class="feedback" hidden>
+            <p id="quiz-feedback-title" class="feedback-title"></p>
+            <p id="quiz-feedback-why" class="feedback-why"></p>
+          </div>
+
+          <button id="quiz-next" class="btn primary" hidden>Següent →</button>
+        </section>
+
+        <section id="quiz-result" class="panel result" hidden>
+          <span class="badge">Resultat</span>
+          <div class="score-ring">
+            <span id="result-score">0</span>
+            <small id="result-total">/ 0</small>
+          </div>
+          <h2 id="result-title">Bon treball!</h2>
+          <p id="result-msg" class="muted"></p>
+
+          <div id="result-review" class="review"></div>
+
+          <button id="quiz-restart" class="btn primary">Torna-ho a intentar</button>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>
+      Material d'estudi basat en el <strong>Tema 6: Índexos (DDL)</strong> ·
+      Professor David Porti · Educem.
+    </p>
+    <p class="muted">Fet com a eina de repàs personal.</p>
+  </footer>
+
+  <script src="js/slides.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
