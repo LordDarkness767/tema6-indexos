@@ -17,6 +17,7 @@ Web estática para descargar **vídeos públicos de TikTok** en MP4: en HD, sin 
 - Descarga en **HD**, **estándar** o **con marca de agua**, con barra de progreso y opción de cancelar.
 - Guarda un historial local con las últimas búsquedas.
 - Permite consultar perfiles públicos y ver sus últimas publicaciones.
+- Reproduce los vídeos de un perfil dentro de la página y captura fotogramas en PNG.
 - Compara la última consulta con la anterior y avisa de publicaciones nuevas.
 - Funciona en móvil y escritorio, sin registro y sin instalar nada.
 - Es 100 % estática: HTML, CSS y JavaScript, sin backend propio ni proceso de build.
@@ -40,13 +41,15 @@ El botón **Probar con un ejemplo** carga un vídeo público de demostración. T
 
 La página muestra la foto, la biografía, las estadísticas y las 10 publicaciones públicas más recientes. La primera consulta guarda una referencia en el `localStorage`; las siguientes indican si hay publicaciones nuevas desde la última vez. Puedes compartir la consulta con `?user=...` en la dirección.
 
+Pulsa la miniatura de cualquier vídeo para abrirlo en un reproductor integrado. Desde ahí puedes descargarlo en MP4 o pausar en el fotograma que quieras y pulsar **Capturar** para guardarlo como PNG; las capturas de cada vídeo quedan en una galería temporal. Los carruseles de fotos se abren en TikTok.
+
 No hay vigilancia automática ni notificaciones: la comprobación solo se ejecuta cuando tú la pides.
 
 ## Cómo funciona
 
 El navegador consulta la API pública de [TikWM](https://tikwm.com/) con la URL del vídeo. TikWM devuelve los metadatos y las URLs del MP4 (HD, estándar y con marca de agua). La descarga se hace en el propio navegador con `fetch` + `Blob`, así que el archivo no pasa por ningún servidor nuestro.
 
-La vista previa usa el MP4 del CDN de TikTok con CORS. Al pulsar **Capturar**, el fotograma actual se dibuja en un `<canvas>` y se descarga como PNG, sin enviar la imagen a ningún servidor.
+La vista previa y el reproductor de perfiles usan el MP4 del CDN de TikTok con CORS. Al pulsar **Capturar**, el fotograma actual se dibuja en un `<canvas>` y se descarga como PNG, sin enviar la imagen a ningún servidor.
 
 Para los perfiles, el navegador pide a [Jina Reader](https://r.jina.ai/) la versión HTML del embed público de TikTok. De esa respuesta se leen los datos públicos del perfil y su lista de publicaciones. La comparación de novedades se hace en tu navegador con `localStorage`; no se envía a ningún servidor nuestro.
 
@@ -79,8 +82,8 @@ El repositorio ya está configurado con **GitHub Pages** desde la rama `main` y 
 ├── index.html      # Descargador de vídeos
 ├── perfiles.html   # Consulta de perfiles públicos
 ├── styles.css      # Estilos y diseño responsive
-├── app.js          # Búsqueda, vista previa, descargas e historial
-├── perfiles.js     # Perfiles, novedades y descargas desde el perfil
+├── app.js          # Búsqueda, reproducción, capturas, descargas e historial
+├── perfiles.js     # Perfiles, novedades, reproductor y capturas
 ├── favicon.svg     # Icono
 ├── .nojekyll       # Publicación directa en GitHub Pages
 └── README.md
@@ -96,7 +99,8 @@ El repositorio ya está configurado con **GitHub Pages** desde la rama `main` y 
 - Jina Reader limita las consultas sin clave. Si se supera el límite, espera un minuto antes de volver a consultar.
 - Los enlaces de descarga caducan; descarga el vídeo en el momento.
 - Las capturas dependen de que el CDN del vídeo permita CORS. Si falla, descarga el MP4 y captura el fotograma desde tu reproductor local.
-- Las capturas se guardan solo en la memoria de la pestaña: al recargar o buscar otro vídeo desaparecen de la galería (los PNG ya descargados se conservan).
+- Las capturas se guardan solo en la memoria de la pestaña: al recargar o buscar otro vídeo desaparecen de la galería (los PNG ya descargados se conservan). En la página de perfiles, la galería se conserva al cerrar y reabrir el mismo vídeo, pero se borra al consultar otro perfil.
+- La reproducción desde un perfil depende de TikWM para obtener el MP4, igual que la descarga.
 - Algunos vídeos no tienen versión HD o sin marca de agua.
 - El historial se guarda solo en el `localStorage` de tu navegador.
 - En algunos navegadores de iOS, el MP4 puede abrirse en una pestaña nueva en lugar de guardarse directamente.

@@ -33,6 +33,22 @@
     grid: $("#video-grid"),
     videosCount: $("#videos-count"),
     noVideos: $("#no-videos"),
+    playerModal: $("#player-modal"),
+    playerBackdrop: $("#player-backdrop"),
+    playerClose: $("#player-close"),
+    playerTitle: $("#player-title"),
+    playerSub: $("#player-sub"),
+    playerStage: $("#player-stage"),
+    playerVideo: $("#player-video"),
+    playerLoading: $("#player-loading"),
+    playerError: $("#player-error"),
+    playerCapture: $("#player-capture"),
+    playerNote: $("#player-note"),
+    playerDownload: $("#player-download"),
+    playerOpen: $("#player-open"),
+    playerCapturesWrap: $("#player-captures-wrap"),
+    playerCaptures: $("#player-captures"),
+    playerClearCaptures: $("#player-clear-captures"),
   };
 
   const compactNumber = new Intl.NumberFormat("es-ES", {
@@ -51,6 +67,12 @@
   let lastRequestAt = 0;
   let downloadController = null;
   let downloadToken = 0;
+  let player = null;
+  let playerSource = null;
+  let playerController = null;
+  let playerDownloadController = null;
+  let lastFocused = null;
+  const playerCapturesStore = new Map();
 
   function formatCount(value) {
     const number = Number(value);
@@ -351,11 +373,21 @@
     const card = document.createElement("article");
     card.className = "video-card";
 
-    const thumb = document.createElement("a");
+    const thumb = document.createElement(video.isPhoto ? "a" : "button");
     thumb.className = "video-thumb";
-    thumb.href = video.url;
-    thumb.target = "_blank";
-    thumb.rel = "noopener noreferrer";
+    if (video.isPhoto) {
+      thumb.href = video.url;
+      thumb.target = "_blank";
+      thumb.rel = "noopener noreferrer";
+    } else {
+      thumb.type = "button";
+      thumb.title = "Reproducir dentro de la página";
+      thumb.setAttribute(
+        "aria-label",
+        video.desc ? `Reproducir: ${video.desc}` : `Reproducir vídeo de @${handle}`
+      );
+      thumb.addEventListener("click", () => openPlayer(video, handle));
+    }
 
     if (video.cover) {
       const image = document.createElement("img");
@@ -370,6 +402,14 @@
       fallback.className = "video-thumb-fallback";
       fallback.textContent = "▶";
       thumb.appendChild(fallback);
+    }
+
+    if (!video.isPhoto) {
+      const play = document.createElement("span");
+      play.className = "video-play";
+      play.setAttribute("aria-hidden", "true");
+      play.textContent = "▶";
+      thumb.appendChild(play);
     }
 
     const views = document.createElement("span");
@@ -432,6 +472,9 @@
   }
 
   function renderProfile(profile) {
+    closePlayer();
+    resetPlayerCaptures();
+
     const { user, videos, handle } = profile;
     const nickname = String(user.nickname || handle);
     const avatar = safeHttpUrl(user.avatarMedium || user.avatarThumbUrl || user.avatarLarger);
@@ -719,6 +762,340 @@
     }
   }
 
+  function setPlayerNote(message, tone = "") {
+    els.playerNote.hidden = !message;
+    els.playerNote.className = `player-note${tone ? ` ${tone}` : ""}`;
+    els.playerNote.textContent = message;
+  }
+
+  function formatCaptureTime(seconds) {
+    const total = Math.max(0, Number(seconds) || 0);
+    const minutes = Math.floor(total / 60);
+    const secs = Math.floor(total % 60);
+    const tenths = Math.floor((total % 1) * 10);
+    return `${minutes}:${String(secs).padStart(2, "0")}.${tenths}`;
+  }
+
+  function buildCaptureFilename(video, handle, seconds) {
+    const author = String(handle || "tiktok").replace(/[^\w.-]+/g, "");
+    const id = String(video.id || Date.now()).replace(/[^\w.-]+/g, "");
+    const stamp = String(Math.floor(Number(seconds) || 0)).padStart(3, "0");
+    return `tiktok-${author}-${id}-captura-${stamp}s.png`;
+  }
+
+  function getPlayerCaptures(videoId) {
+    if (!playerCapturesStore.has(videoId)) playerCapturesStore.set(videoId, []);
+    return playerCapturesStore.get(videoId);
+  }
+
+  function renderPlayerCaptures() {
+    if (!player) {
+      els.playerCapturesWrap.hidden = true;
+      els.playerCaptures.replaceChildren();
+      return;
+    }
+
+    const captures = getPlayerCaptures(player.video.id);
+    els.playerCapturesWrap.hidden = captures.length === 0;
+    els.playerCaptures.replaceChildren(
+      ...captures.map((item) => {
+        const figure = document.createElement("figure");
+        figure.className = "capture-card";
+
+        const link = document.createElement("a");
+        link.href = item.url;
+        link.download = item.filename;
+        link.title = `Descargar captura de ${formatCaptureTime(item.seconds)}`;
+
+        const image = document.createElement("img");
+        image.src = item.url;
+        image.alt = `Captura del vídeo en el minuto ${formatCaptureTime(item.seconds)}`;
+        image.loading = "lazy";
+        link.appendChild(image);
+
+        const caption = document.createElement("figcaption");
+        const time = document.createElement("span");
+        time.className = "capture-time";
+        time.textContent = formatCaptureTime(item.seconds);
+
+        const actions = document.createElement("div");
+        actions.className = "capture-actions";
+
+        const download = document.createElement("a");
+        download.className = "mini-btn";
+        download.href = item.url;
+        download.download = item.filename;
+        download.textContent = "PNG";
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "mini-btn";
+        remove.textContent = "Quitar";
+        remove.addEventListener("click", () => {
+          const currentCaptures = getPlayerCaptures(player.video.id);
+          const index = currentCaptures.findIndex((capture) => capture.id === item.id);
+          if (index >= 0) {
+            URL.revokeObjectURL(currentCaptures[index].url);
+            currentCaptures.splice(index, 1);
+          }
+          renderPlayerCaptures();
+        });
+
+        actions.append(download, remove);
+        caption.append(time, actions);
+        figure.append(link, caption);
+        return figure;
+      })
+    );
+  }
+
+  function addPlayerCapture(blob, seconds, filename) {
+    if (!player) return;
+    const captures = getPlayerCaptures(player.video.id);
+    captures.push({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      url: URL.createObjectURL(blob),
+      seconds,
+      filename,
+    });
+
+    while (captures.length > 8) {
+      const removed = captures.shift();
+      URL.revokeObjectURL(removed.url);
+    }
+    renderPlayerCaptures();
+  }
+
+  function clearPlayerCaptures() {
+    if (!player) return;
+    getPlayerCaptures(player.video.id).forEach((item) => URL.revokeObjectURL(item.url));
+    playerCapturesStore.set(player.video.id, []);
+    renderPlayerCaptures();
+  }
+
+  function resetPlayerCaptures() {
+    playerCapturesStore.forEach((captures) => {
+      captures.forEach((item) => URL.revokeObjectURL(item.url));
+    });
+    playerCapturesStore.clear();
+    if (player) renderPlayerCaptures();
+  }
+
+  async function capturePlayerFrame() {
+    if (!player || !playerSource) {
+      setPlayerNote("Espera a que termine de cargar el vídeo para capturar un fotograma.", "info");
+      return;
+    }
+
+    const owner = player;
+    const video = els.playerVideo;
+    if (video.hidden || !video.videoWidth || !video.videoHeight) {
+      setPlayerNote("Reproduce el vídeo y espera a que cargue para capturar un fotograma.", "info");
+      return;
+    }
+
+    try {
+      if (!video.paused) video.pause();
+
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No se pudo crear el lienzo de la captura.");
+
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(
+          (value) => {
+            if (value) resolve(value);
+            else reject(new Error("No se pudo crear la imagen."));
+          },
+          "image/png"
+        );
+      });
+
+      const seconds = video.currentTime || 0;
+      const filename = buildCaptureFilename(owner.video, owner.handle, seconds);
+      triggerDownload(blob, filename);
+      if (player !== owner) return;
+      addPlayerCapture(blob, seconds, filename);
+      setPlayerNote(`Captura guardada como PNG (${formatCaptureTime(seconds)}).`, "success");
+    } catch (error) {
+      if (player !== owner) return;
+      if (error && error.name === "SecurityError") {
+        setPlayerNote(
+          "El CDN del vídeo no permite capturar fotogramas. Puedes descargar el MP4 y capturar desde tu reproductor.",
+          "error"
+        );
+      } else {
+        setPlayerNote("No se pudo capturar el fotograma. Inténtalo de nuevo.", "error");
+      }
+    }
+  }
+
+  function closePlayer() {
+    if (playerController) {
+      playerController.abort();
+      playerController = null;
+    }
+    if (playerDownloadController) {
+      playerDownloadController.abort();
+      playerDownloadController = null;
+    }
+    if (els.playerModal.hidden) return;
+
+    els.playerModal.hidden = true;
+    document.body.classList.remove("player-open");
+
+    const video = els.playerVideo;
+    try {
+      video.pause();
+    } catch {
+      /* El vídeo puede no estar cargado. */
+    }
+    video.removeAttribute("src");
+    video.load();
+    video.hidden = true;
+    els.playerCapture.hidden = true;
+    els.playerCapture.disabled = true;
+    els.playerLoading.hidden = true;
+    player = null;
+    playerSource = null;
+
+    if (lastFocused && typeof lastFocused.focus === "function") {
+      try {
+        lastFocused.focus({ preventScroll: true });
+      } catch {
+        /* Si el elemento ya no existe, no pasa nada. */
+      }
+    }
+    lastFocused = null;
+  }
+
+  function mapPlayerError(error) {
+    if (error && error.code === "NO_URL") {
+      return "TikTok no ofrece una reproducción directa de ese vídeo. Puedes abrirlo en TikTok.";
+    }
+    if (error && error.code === "PHOTO") {
+      return "Esa publicación es un carrusel de fotos, no un vídeo.";
+    }
+    return mapDownloadError(error);
+  }
+
+  async function openPlayer(video, handle) {
+    if (playerController) playerController.abort();
+    if (playerDownloadController) {
+      playerDownloadController.abort();
+      playerDownloadController = null;
+    }
+
+    const controller = new AbortController();
+    playerController = controller;
+    lastFocused = document.activeElement;
+    player = { video, handle, data: null };
+    playerSource = null;
+
+    els.playerTitle.textContent = video.desc || `Vídeo de @${handle}`;
+    els.playerSub.textContent = [
+      `@${handle}`,
+      video.timestamp ? formatDate(video.timestamp) : "",
+      video.playCount ? `${formatCount(video.playCount)} reproducciones` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    els.playerOpen.href = video.url;
+    els.playerDownload.disabled = true;
+    els.playerDownload.textContent = "Descargar MP4";
+    els.playerVideo.hidden = true;
+    els.playerVideo.removeAttribute("src");
+    els.playerVideo.load();
+    els.playerCapture.hidden = true;
+    els.playerCapture.disabled = true;
+    els.playerError.hidden = true;
+    els.playerError.textContent = "";
+    els.playerLoading.hidden = false;
+    setPlayerNote("");
+    renderPlayerCaptures();
+
+    els.playerModal.hidden = false;
+    document.body.classList.add("player-open");
+    els.playerClose.focus({ preventScroll: true });
+
+    try {
+      const data = await fetchTikwm(video.url, controller.signal);
+      const url = safeHttpUrl(data.hdplay || data.play);
+      if (!url) {
+        const error = new Error("NO_URL");
+        error.code = "NO_URL";
+        throw error;
+      }
+      if (playerController !== controller) return;
+
+      player.data = data;
+      playerSource = url;
+      els.playerVideo.src = url;
+      els.playerVideo.hidden = false;
+      els.playerDownload.disabled = false;
+
+      const promise = els.playerVideo.play();
+      if (promise && typeof promise.catch === "function") promise.catch(() => {});
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      if (playerController !== controller) return;
+
+      els.playerLoading.hidden = true;
+      els.playerError.hidden = false;
+      els.playerError.textContent = mapPlayerError(error);
+    } finally {
+      if (playerController === controller) playerController = null;
+    }
+  }
+
+  async function downloadPlayerVideo() {
+    if (!player || !player.data || !playerSource) return;
+    if (playerDownloadController) return;
+
+    const owner = player;
+    const controller = new AbortController();
+    playerDownloadController = controller;
+    const button = els.playerDownload;
+    button.disabled = true;
+    button.textContent = "Preparando…";
+    setPlayerNote("Preparando la descarga del MP4…", "info");
+
+    try {
+      await downloadBlob(
+        playerSource,
+        buildFilename(owner.data, owner.handle, owner.video.id),
+        (percent, received) => {
+          if (player !== owner) return;
+          button.textContent = percent == null ? formatBytes(received) : `${Math.floor(percent)}%`;
+        },
+        controller.signal
+      );
+
+      if (player !== owner) return;
+      button.textContent = "¡Descargado!";
+      setPlayerNote("Descarga iniciada. Revisa la carpeta de descargas de tu navegador.", "success");
+      window.setTimeout(() => {
+        if (playerDownloadController !== controller || player !== owner) return;
+        button.textContent = "Descargar MP4";
+      }, 2500);
+    } catch (error) {
+      if (player === owner) {
+        button.textContent = "Descargar MP4";
+        if (error && error.name === "AbortError") {
+          setPlayerNote("Descarga cancelada.", "info");
+        } else {
+          setPlayerNote(mapDownloadError(error), "error");
+        }
+      }
+    } finally {
+      if (playerDownloadController === controller) playerDownloadController = null;
+      if (player === owner) button.disabled = false;
+    }
+  }
+
   els.form.addEventListener("submit", (event) => {
     event.preventDefault();
     handleSearch(els.input.value);
@@ -746,6 +1123,43 @@
 
   els.refresh.addEventListener("click", () => {
     if (current) handleSearch(current.handle);
+  });
+
+  els.playerClose.addEventListener("click", closePlayer);
+  els.playerBackdrop.addEventListener("click", closePlayer);
+  els.playerCapture.addEventListener("click", capturePlayerFrame);
+  els.playerDownload.addEventListener("click", downloadPlayerVideo);
+
+  els.playerClearCaptures.addEventListener("click", () => {
+    clearPlayerCaptures();
+    setPlayerNote("Capturas borradas.", "info");
+  });
+
+  els.playerVideo.addEventListener("loadeddata", () => {
+    if (!player) return;
+    els.playerLoading.hidden = true;
+    els.playerError.hidden = true;
+    if (!els.playerVideo.hidden) {
+      els.playerCapture.hidden = false;
+      els.playerCapture.disabled = false;
+    }
+  });
+
+  els.playerVideo.addEventListener("error", () => {
+    if (!player) return;
+    els.playerLoading.hidden = true;
+    els.playerCapture.hidden = true;
+    els.playerCapture.disabled = true;
+    els.playerError.hidden = false;
+    els.playerError.textContent =
+      "No se pudo cargar el vídeo en el reproductor. Descarga el MP4 o ábrelo en TikTok.";
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !els.playerModal.hidden) {
+      event.preventDefault();
+      closePlayer();
+    }
   });
 
   document.querySelectorAll(".preset-btn").forEach((button) => {
