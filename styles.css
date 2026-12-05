@@ -246,7 +246,8 @@ main,
   color: var(--muted-2);
 }
 
-#url-input {
+#url-input,
+#profile-input {
   flex: 1;
   min-width: 0;
   padding: 1rem 0.55rem;
@@ -257,7 +258,8 @@ main,
   font-size: 0.98rem;
 }
 
-#url-input::placeholder {
+#url-input::placeholder,
+#profile-input::placeholder {
   color: var(--muted-2);
 }
 
@@ -833,6 +835,270 @@ main,
   white-space: nowrap;
 }
 
+/* Página de perfiles */
+.preset-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cyan);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.preset-btn:hover {
+  color: var(--text);
+}
+
+.profile-result {
+  margin-top: 1.8rem;
+  scroll-margin-top: 1.5rem;
+  animation: fade-up 0.45s ease both;
+}
+
+.profile-card {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+  box-shadow: var(--shadow);
+}
+
+.profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profile-avatar {
+  width: 72px;
+  height: 72px;
+}
+
+.profile-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-identity h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 1.22rem;
+  letter-spacing: -0.02em;
+}
+
+.verified-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--cyan);
+  color: #061112;
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.profile-bio {
+  margin: 0.28rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.profile-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 1.05rem;
+}
+
+.profile-news {
+  margin: 0.9rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.profile-news.is-new {
+  border-color: rgba(37, 244, 238, 0.38);
+  background: rgba(37, 244, 238, 0.08);
+  color: #d8fffd;
+}
+
+.profile-news.is-none {
+  border-color: rgba(255, 255, 255, 0.08);
+  color: var(--muted-2);
+}
+
+.profile-news.is-info {
+  border-color: rgba(124, 92, 255, 0.3);
+  background: rgba(124, 92, 255, 0.07);
+  color: #ded8ff;
+}
+
+.profile-videos-head {
+  margin-top: 1.9rem;
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.85rem;
+}
+
+.video-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: border-color 0.2s, transform 0.2s, background 0.2s;
+}
+
+.video-card:hover {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  transform: translateY(-2px);
+}
+
+.video-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 9 / 14;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(37, 244, 238, 0.16), transparent 55%),
+    radial-gradient(circle at 75% 80%, rgba(254, 44, 85, 0.18), transparent 55%),
+    #101018;
+}
+
+.video-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-thumb-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 2rem;
+}
+
+.video-views,
+.video-type {
+  position: absolute;
+  z-index: 1;
+  padding: 0.15rem 0.38rem;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.video-views {
+  left: 0.4rem;
+  bottom: 0.4rem;
+}
+
+.video-type {
+  top: 0.4rem;
+  right: 0.4rem;
+  background: rgba(124, 92, 255, 0.86);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.video-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem;
+}
+
+.video-desc {
+  display: -webkit-box;
+  min-height: 2.1em;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.video-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  margin-top: auto;
+}
+
+.video-date {
+  color: var(--muted-2);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.video-actions {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.mini-btn:hover {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.mini-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.profile-empty {
+  margin: 0.85rem 0 0;
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .features {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -981,6 +1247,10 @@ main,
     grid-template-columns: 1fr;
   }
 
+  .video-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .features {
     grid-template-columns: 1fr;
   }
@@ -993,7 +1263,7 @@ main,
     width: min(100% - 1.2rem, 1080px);
   }
 
-  .header-nav .ghost-link:first-child {
+  .header-nav .ghost-link.hide-sm {
     display: none;
   }
 
@@ -1024,6 +1294,19 @@ main,
   }
 
   .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-head .ghost-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .profile-card {
+    padding: 1rem;
+  }
+
+  .video-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
