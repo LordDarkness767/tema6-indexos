@@ -516,6 +516,104 @@ main,
   text-align: center;
 }
 
+.capture-btn {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+  background: rgba(8, 8, 13, 0.68);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  transition: background 0.2s, transform 0.2s, opacity 0.2s;
+}
+
+.capture-btn:hover {
+  background: rgba(37, 244, 238, 0.22);
+  transform: translateY(-1px);
+}
+
+.capture-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+  transform: none;
+}
+
+.capture-section {
+  margin-top: 1.2rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.capture-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.capture-card {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.capture-card > a {
+  display: block;
+  overflow: hidden;
+  background: #101018;
+}
+
+.capture-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  transition: transform 0.2s;
+}
+
+.capture-card > a:hover img {
+  transform: scale(1.03);
+}
+
+.capture-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.4rem;
+}
+
+.capture-time {
+  color: var(--muted-2);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.capture-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.capture-actions .mini-btn {
+  flex: 1;
+  justify-content: center;
+  padding: 0.28rem 0.35rem;
+  font-size: 0.64rem;
+}
+
 .details {
   min-width: 0;
 }

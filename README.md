@@ -11,7 +11,9 @@ Web estática para descargar **vídeos públicos de TikTok** en MP4: en HD, sin 
 - Acepta enlaces completos (`tiktok.com/@usuario/video/...`) y cortos (`vm.tiktok.com`, `vt.tiktok.com`, `tiktok.com/t/...`).
 - Extrae el enlace aunque lo pegues dentro de un texto compartido.
 - Muestra miniatura, autor, descripción, duración y estadísticas del vídeo.
-- Permite reproducir una vista previa antes de descargar.
+- Permite reproducir el vídeo dentro de la propia página.
+- Captura el fotograma actual y lo descarga como imagen PNG.
+- Guarda hasta 8 capturas en una galería temporal para volver a descargarlas.
 - Descarga en **HD**, **estándar** o **con marca de agua**, con barra de progreso y opción de cancelar.
 - Guarda un historial local con las últimas búsquedas.
 - Permite consultar perfiles públicos y ver sus últimas publicaciones.
@@ -25,6 +27,8 @@ Web estática para descargar **vídeos públicos de TikTok** en MP4: en HD, sin 
 2. Pega el enlace de un vídeo público de TikTok.
 3. Pulsa **Buscar vídeo**.
 4. Elige la calidad y espera a que empiece la descarga.
+
+También puedes pulsar el botón de reproducción de la miniatura para ver el vídeo dentro de la página. Pausa en el fotograma que quieras y pulsa **Capturar** para descargarlo como PNG; las capturas también aparecen en una galería temporal.
 
 El botón **Probar con un ejemplo** carga un vídeo público de demostración. También puedes compartir una búsqueda con `?url=...` en la dirección.
 
@@ -41,6 +45,8 @@ No hay vigilancia automática ni notificaciones: la comprobación solo se ejecut
 ## Cómo funciona
 
 El navegador consulta la API pública de [TikWM](https://tikwm.com/) con la URL del vídeo. TikWM devuelve los metadatos y las URLs del MP4 (HD, estándar y con marca de agua). La descarga se hace en el propio navegador con `fetch` + `Blob`, así que el archivo no pasa por ningún servidor nuestro.
+
+La vista previa usa el MP4 del CDN de TikTok con CORS. Al pulsar **Capturar**, el fotograma actual se dibuja en un `<canvas>` y se descarga como PNG, sin enviar la imagen a ningún servidor.
 
 Para los perfiles, el navegador pide a [Jina Reader](https://r.jina.ai/) la versión HTML del embed público de TikTok. De esa respuesta se leen los datos públicos del perfil y su lista de publicaciones. La comparación de novedades se hace en tu navegador con `localStorage`; no se envía a ningún servidor nuestro.
 
@@ -89,6 +95,8 @@ El repositorio ya está configurado con **GitHub Pages** desde la rama `main` y 
 - Depende de TikTok, TikWM y Jina Reader: si cambian sus protecciones o los servicios no responden, la herramienta puede dejar de funcionar temporalmente.
 - Jina Reader limita las consultas sin clave. Si se supera el límite, espera un minuto antes de volver a consultar.
 - Los enlaces de descarga caducan; descarga el vídeo en el momento.
+- Las capturas dependen de que el CDN del vídeo permita CORS. Si falla, descarga el MP4 y captura el fotograma desde tu reproductor local.
+- Las capturas se guardan solo en la memoria de la pestaña: al recargar o buscar otro vídeo desaparecen de la galería (los PNG ya descargados se conservan).
 - Algunos vídeos no tienen versión HD o sin marca de agua.
 - El historial se guarda solo en el `localStorage` de tu navegador.
 - En algunos navegadores de iOS, el MP4 puede abrirse en una pestaña nueva en lugar de guardarse directamente.

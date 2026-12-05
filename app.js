@@ -24,6 +24,7 @@
     coverFallback: $("#cover-fallback"),
     video: $("#result-video"),
     playBtn: $("#play-btn"),
+    captureBtn: $("#capture-btn"),
     duration: $("#result-duration"),
     avatar: $("#result-avatar"),
     avatarFallback: $("#avatar-fallback"),
@@ -47,6 +48,9 @@
     historySection: $("#history-section"),
     historyList: $("#history-list"),
     clearHistory: $("#clear-history"),
+    captureSection: $("#capture-section"),
+    captureList: $("#capture-list"),
+    clearCaptures: $("#clear-captures"),
   };
 
   const compactNumber = new Intl.NumberFormat("es-ES", {
@@ -60,6 +64,7 @@
   let downloadToken = 0;
   let lastSearchAt = 0;
   let suppressVideoError = false;
+  let captures = [];
 
   function formatCount(value) {
     const number = Number(value);
@@ -379,6 +384,7 @@
     setLoading(true);
     clearStatus();
     hideVideoPreview();
+    clearCaptures();
     els.result.hidden = true;
 
     try {
@@ -419,6 +425,139 @@
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  }
+
+  function formatCaptureTime(seconds) {
+    const total = Math.max(0, Number(seconds) || 0);
+    const minutes = Math.floor(total / 60);
+    const secs = Math.floor(total % 60);
+    const tenths = Math.floor((total % 1) * 10);
+    return `${minutes}:${String(secs).padStart(2, "0")}.${tenths}`;
+  }
+
+  function buildCaptureFilename(data, seconds) {
+    const handle = String((data.author && data.author.unique_id) || "tiktok").replace(/[^\w.-]+/g, "");
+    const id = String(data.id || Date.now()).replace(/[^\w.-]+/g, "");
+    const stamp = String(Math.floor(Number(seconds) || 0)).padStart(3, "0");
+    return `tiktok-${handle}-${id}-captura-${stamp}s.png`;
+  }
+
+  function renderCaptures() {
+    els.captureSection.hidden = captures.length === 0;
+    els.captureList.replaceChildren(
+      ...captures.map((item) => {
+        const figure = document.createElement("figure");
+        figure.className = "capture-card";
+
+        const link = document.createElement("a");
+        link.href = item.url;
+        link.download = item.filename;
+        link.title = `Descargar captura de ${formatCaptureTime(item.seconds)}`;
+
+        const image = document.createElement("img");
+        image.src = item.url;
+        image.alt = `Captura del vídeo en el minuto ${formatCaptureTime(item.seconds)}`;
+        image.loading = "lazy";
+        link.appendChild(image);
+
+        const caption = document.createElement("figcaption");
+        const time = document.createElement("span");
+        time.className = "capture-time";
+        time.textContent = formatCaptureTime(item.seconds);
+
+        const actions = document.createElement("div");
+        actions.className = "capture-actions";
+
+        const download = document.createElement("a");
+        download.className = "mini-btn";
+        download.href = item.url;
+        download.download = item.filename;
+        download.textContent = "PNG";
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "mini-btn";
+        remove.textContent = "Quitar";
+        remove.addEventListener("click", () => {
+          captures = captures.filter((capture) => capture.id !== item.id);
+          URL.revokeObjectURL(item.url);
+          renderCaptures();
+        });
+
+        actions.append(download, remove);
+        caption.append(time, actions);
+        figure.append(link, caption);
+        return figure;
+      })
+    );
+  }
+
+  function addCapture(blob, seconds, filename) {
+    const url = URL.createObjectURL(blob);
+    captures.push({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      url,
+      seconds,
+      filename,
+    });
+
+    while (captures.length > 8) {
+      const removed = captures.shift();
+      URL.revokeObjectURL(removed.url);
+    }
+    renderCaptures();
+  }
+
+  function clearCaptures() {
+    captures.forEach((item) => URL.revokeObjectURL(item.url));
+    captures = [];
+    renderCaptures();
+  }
+
+  async function captureFrame() {
+    if (!current) return;
+
+    const video = els.video;
+    if (video.hidden || !video.videoWidth || !video.videoHeight) {
+      setStatus("Reproduce el vídeo y espera a que cargue para capturar un fotograma.", "info");
+      return;
+    }
+
+    try {
+      if (!video.paused) video.pause();
+
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No se pudo crear el lienzo de la captura.");
+
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(
+          (value) => {
+            if (value) resolve(value);
+            else reject(new Error("No se pudo crear la imagen."));
+          },
+          "image/png"
+        );
+      });
+
+      const seconds = video.currentTime || 0;
+      const filename = buildCaptureFilename(current.data, seconds);
+      triggerDownload(blob, filename);
+      addCapture(blob, seconds, filename);
+      setStatus(`Captura guardada como PNG (${formatCaptureTime(seconds)}).`, "success");
+    } catch (error) {
+      if (error && error.name === "SecurityError") {
+        setStatus(
+          "El CDN del vídeo no permite capturar fotogramas. Descarga el MP4 y captura desde tu reproductor.",
+          "error"
+        );
+      } else {
+        setStatus("No se pudo capturar el fotograma. Inténtalo de nuevo.", "error");
+      }
+    }
   }
 
   async function downloadVideo(url, filename, button) {
@@ -626,6 +765,8 @@
     els.video.hidden = true;
     els.video.load();
     els.playBtn.hidden = false;
+    els.captureBtn.hidden = true;
+    els.captureBtn.disabled = true;
     window.setTimeout(() => {
       suppressVideoError = false;
     }, 500);
@@ -633,15 +774,18 @@
 
   function playPreview() {
     if (!current) return;
-    const url = safeHttpUrl(current.data.play || current.data.hdplay);
+    const url = safeHttpUrl(current.data.hdplay || current.data.play);
     if (!url) {
       setStatus("No se puede reproducir la vista previa de este vídeo.", "error");
       return;
     }
     suppressVideoError = false;
+    els.video.crossOrigin = "anonymous";
     els.video.src = url;
     els.video.hidden = false;
     els.playBtn.hidden = true;
+    els.captureBtn.hidden = false;
+    els.captureBtn.disabled = true;
     const promise = els.video.play();
     if (promise && typeof promise.catch === "function") promise.catch(() => {});
   }
@@ -682,6 +826,7 @@
     els.progress.hidden = true;
     current = null;
     hideVideoPreview();
+    clearCaptures();
     clearStatus();
     updateQuery("");
   });
@@ -693,11 +838,19 @@
   });
 
   els.playBtn.addEventListener("click", playPreview);
+  els.captureBtn.addEventListener("click", captureFrame);
+  els.clearCaptures.addEventListener("click", clearCaptures);
+
+  els.video.addEventListener("loadeddata", () => {
+    if (!els.video.hidden) els.captureBtn.disabled = false;
+  });
 
   els.video.addEventListener("error", () => {
     if (suppressVideoError) return;
     els.video.hidden = true;
     els.playBtn.hidden = false;
+    els.captureBtn.hidden = true;
+    els.captureBtn.disabled = true;
     setStatus("No se pudo cargar la vista previa del vídeo. Puedes descargarlo con los botones de abajo.", "info");
   });
 

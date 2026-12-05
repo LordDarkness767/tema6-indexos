@@ -75,13 +75,20 @@
           <div class="preview-frame">
             <img id="result-cover" class="cover" alt="" decoding="async" referrerpolicy="no-referrer">
             <div id="cover-fallback" class="cover-fallback" aria-hidden="true" hidden>▶</div>
-            <video id="result-video" class="video" controls playsinline preload="none" aria-label="Vista previa del vídeo" hidden></video>
+            <video id="result-video" class="video" controls playsinline preload="none" crossorigin="anonymous" aria-label="Vista previa del vídeo" hidden></video>
             <button type="button" id="play-btn" class="play-btn" aria-label="Reproducir vista previa">
               <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.5 1.5 0 0 0 2.3 1.3l10-6.5a1.5 1.5 0 0 0 0-2.6l-10-6.5A1.5 1.5 0 0 0 8 5.5z" fill="currentColor"/></svg>
             </button>
+            <button type="button" id="capture-btn" class="capture-btn" aria-label="Capturar el fotograma actual y descargarlo como imagen PNG" title="Capturar fotograma" hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"></path>
+                <circle cx="12" cy="13" r="3.5"></circle>
+              </svg>
+              <span>Capturar</span>
+            </button>
             <span id="result-duration" class="duration-badge" hidden></span>
           </div>
-          <p class="preview-note">Vista previa · el vídeo se reproduce desde TikTok</p>
+          <p class="preview-note">Vista previa en la mejor calidad · captura el fotograma que quieras</p>
         </div>
 
         <div class="details">
@@ -143,6 +150,14 @@
           </div>
         </div>
       </div>
+
+      <section id="capture-section" class="capture-section" aria-labelledby="capture-title" hidden>
+        <div class="section-head">
+          <h2 id="capture-title">Capturas del vídeo</h2>
+          <button type="button" id="clear-captures" class="text-btn">Borrar todas</button>
+        </div>
+        <div id="capture-list" class="capture-list"></div>
+      </section>
     </section>
 
     <section id="history-section" class="history" hidden aria-labelledby="history-title">
