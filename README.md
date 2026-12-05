@@ -1,85 +1,83 @@
-# Finance Manager
+# TikTok Downloader
 
-Aplicación de finanzas personales con una única base de código **Expo / React Native** para **Android y web**, backend en **Supabase** y persistencia real. Interfaz en español, moneda **EUR** y arquitectura multi-moneda.
+Web estática para descargar **vídeos públicos de TikTok** en MP4: en HD, sin marca de agua o con la marca de agua original.
 
-## Funcionalidad
+**Demo:** <https://lorddarkness767.github.io/tema6-indexos/>
 
-- **Autenticación**: registro, inicio y cierre de sesión, recuperación de contraseña, sesión persistente y perfil privado.
-- **Dashboard**: saldo total, ingresos, gastos, balance, ahorro, tasa de ahorro, gastos pendientes, evolución mensual, presupuestos, objetivos, últimos movimientos y cuentas.
-- **Movimientos**: ingresos, gastos y transferencias con importe, concepto, categoría, cuenta, fecha, descripción y estado; búsqueda, filtros y CRUD.
-- **Categorías**: predeterminadas y personalizadas, con icono y color.
-- **Cuentas**: banco, efectivo, ahorro, tarjeta, inversión y otras; saldo inicial y calculado, historial y transferencias neutras para el patrimonio.
-- **Presupuestos**: límites mensuales por categoría con gastado, restante, porcentaje y alertas de exceso.
-- **Objetivos de ahorro**: aportaciones con transferencia automática, progreso y fecha límite.
-- **Recurrentes**: frecuencia diaria, semanal, mensual, anual o personalizada; generación automática sin duplicados.
-- **Estadísticas**: periodos 7d/1m/3m/6m/1 año/personalizado, evolución, categorías, medias y comparativas.
-- **Calendario**: recordatorios, notificaciones locales programadas y previsiones de recurrentes.
-- **Tiempo real**: sincronización web ↔ móvil mediante Supabase Realtime.
-- **Diseño**: modo claro/oscuro/sistema, sidebar en escritorio, navegación inferior en móvil y gráficos SVG propios.
+> **Uso responsable:** descarga únicamente contenido propio o para el que tengas permiso expreso del autor. Esta herramienta no descarga historias, contenido privado ni vídeos eliminados, y no está afiliada a TikTok.
 
-## Stack
+## Qué hace
 
-| Capa | Tecnología |
-| --- | --- |
-| App | Expo SDK 58, React Native 0.88, Expo Router, React Native Web, TypeScript |
-| Datos | Supabase (PostgreSQL, Auth, Realtime) |
-| Estado servidor | TanStack Query |
-| Formularios | React Hook Form + Zod |
-| Estado UI | Zustand |
-| Gráficos | react-native-svg |
-| Notificaciones | Expo Notifications + Expo Push |
-| Despliegue | Vercel (web) + EAS Build (Android) |
+- Acepta enlaces completos (`tiktok.com/@usuario/video/...`) y cortos (`vm.tiktok.com`, `vt.tiktok.com`, `tiktok.com/t/...`).
+- Extrae el enlace aunque lo pegues dentro de un texto compartido.
+- Muestra miniatura, autor, descripción, duración y estadísticas del vídeo.
+- Permite reproducir una vista previa antes de descargar.
+- Descarga en **HD**, **estándar** o **con marca de agua**, con barra de progreso y opción de cancelar.
+- Guarda un historial local con las últimas búsquedas.
+- Funciona en móvil y escritorio, sin registro y sin instalar nada.
+- Es 100 % estática: HTML, CSS y JavaScript, sin backend propio ni proceso de build.
 
-## Puesta en marcha
+## Cómo se usa
 
-```bash
-npm install
-cp .env.example .env   # en Windows: copy .env.example .env
-npm start
-```
+1. Abre la [demo](https://lorddarkness767.github.io/tema6-indexos/).
+2. Pega el enlace de un vídeo público de TikTok.
+3. Pulsa **Buscar vídeo**.
+4. Elige la calidad y espera a que empiece la descarga.
 
-Rellena `.env` con la URL y la `anon key` de tu proyecto Supabase y aplica la migración de `supabase/migrations/202612040001_init.sql` (ver [docs/SUPABASE.md](docs/SUPABASE.md)).
+El botón **Probar con un ejemplo** carga un vídeo público de demostración. También puedes compartir una búsqueda con `?url=...` en la dirección.
+
+## Cómo funciona
+
+El navegador consulta la API pública de [TikWM](https://tikwm.com/) con la URL del vídeo. TikWM devuelve los metadatos y las URLs del MP4 (HD, estándar y con marca de agua). La descarga se hace en el propio navegador con `fetch` + `Blob`, así que el archivo no pasa por ningún servidor nuestro.
+
+TikWM es un servicio de terceros: la URL que pegas se envía a sus servidores. Si prefieres no depender de él, cambia la constante `API_BASE` de `app.js` por tu propia API compatible.
+
+## Desarrollo local
+
+No hace falta instalar dependencias. Sirve la carpeta con cualquier servidor estático:
 
 ```bash
-npm run web        # web en http://localhost:8081
-npm run android    # Android
-npm run typecheck  # TypeScript
-npm test           # Vitest
-npm run export:web # build estático en dist/
+npx serve .
 ```
+
+O, si tienes Python:
+
+```bash
+python -m http.server 4173
+```
+
+Después abre <http://localhost:4173>. No uses `file://` para probar el botón de pegar: el portapapeles necesita un contexto seguro o `localhost`.
+
+## Despliegue
+
+El repositorio ya está configurado con **GitHub Pages** desde la rama `main` y la carpeta raíz. Cada push a `main` publica la web automáticamente, sin build. El archivo `.nojekyll` evita que GitHub procese el sitio con Jekyll.
 
 ## Estructura
 
-```
-src/
-  app/                 Rutas de Expo Router (auth y app)
-  components/          UI base, layout, gráficos y tarjetas
-  features/            Auth, finanzas, objetivos, recurrentes, calendario y notificaciones
-  hooks/use-finance.ts Consultas, mutaciones y cálculos
-  lib/                 Dinero, fechas, estadísticas, validaciones, Supabase
-  theme/               Tokens y proveedor de tema
-  types/               Tipos del dominio
-supabase/migrations/   Esquema SQL completo, RLS, vistas y triggers
-docs/                  Guías de Supabase, Vercel, EAS y verificación
-scripts/               Generación de iconos
+```text
+.
+├── index.html      # Interfaz
+├── styles.css      # Estilos y diseño responsive
+├── app.js          # Búsqueda, vista previa, descargas e historial
+├── favicon.svg     # Icono
+├── .nojekyll       # Publicación directa en GitHub Pages
+└── README.md
 ```
 
-## Reglas de negocio
+## Limitaciones
 
-- Los importes se guardan como `NUMERIC(14,2)` y se calculan en céntimos; nunca `FLOAT`.
-- Los ingresos suman, los gastos restan y las transferencias no alteran el patrimonio total.
-- Las aportaciones a objetivos se registran como transferencia desde la cuenta de origen a la cuenta de ahorro del objetivo, sin duplicar ingresos ni gastos.
-- Los saldos se reconstruyen a partir del saldo inicial y los movimientos completados.
-- Los recurrentes usan un índice único `(recurring_id, occurred_on)` para evitar duplicados.
-- Todas las tablas tienen RLS: cada usuario solo accede a sus propios datos.
+- Solo vídeos públicos. No descarga historias, directos, contenido privado ni carruseles de fotos.
+- Depende de TikTok y de TikWM: si cambian sus protecciones o la API no responde, la herramienta puede dejar de funcionar temporalmente.
+- Los enlaces de descarga caducan; descarga el vídeo en el momento.
+- Algunos vídeos no tienen versión HD o sin marca de agua.
+- El historial se guarda solo en el `localStorage` de tu navegador.
+- En algunos navegadores de iOS, el MP4 puede abrirse en una pestaña nueva en lugar de guardarse directamente.
+- Respeta los límites de uso de la API y no la utilices para descargas masivas.
 
-## Documentación
+## Aviso legal
 
-- [Supabase](docs/SUPABASE.md): proyecto, migración, auth, RLS, Realtime y verificación.
-- [Vercel](docs/VERCEL.md): despliegue de la web.
-- [EAS Build](docs/EAS.md): APK/AAB para Android y notificaciones push.
-- [Verificación](docs/VERIFICACION.md): checklist funcional y pruebas.
+Esta herramienta se ofrece únicamente para descargar vídeos públicos propios o con autorización del autor. El usuario es responsable de cumplir los derechos de autor, los derechos de imagen y los Términos de Servicio de TikTok. No se ofrece ninguna garantía y el servicio puede cambiar o dejar de estar disponible sin aviso.
 
-## Estado
+## Historial del repositorio
 
-La app compila (`typecheck`, tests y export web). Para completar la verificación end-to-end hace falta conectar un proyecto Supabase real y aplicar la migración.
+Este proyecto sustituye a la app **Finance Manager** (commit `2c8a715`) y a la web de estudio anterior (etiqueta `estudio-t5-t6-final`). Ambos quedan conservados en el historial de Git y en las etiquetas del repositorio.

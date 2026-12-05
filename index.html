@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TikTok Downloader · Descarga vídeos públicos en MP4</title>
+  <meta name="description" content="Pega el enlace de un vídeo público de TikTok y descárgalo en MP4, en HD y sin marca de agua. Solo para contenido propio o con permiso del autor.">
+  <meta name="theme-color" content="#08080d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TikTok Downloader">
+  <meta property="og:description" content="Descarga vídeos públicos de TikTok en MP4, en HD y sin marca de agua.">
+  <meta property="og:locale" content="es_ES">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <noscript>
+    <p class="noscript">Esta herramienta necesita JavaScript para funcionar. Actívalo en tu navegador y vuelve a cargar la página.</p>
+  </noscript>
+
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="TikTok Downloader, inicio">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8 5.5v13a1.5 1.5 0 0 0 2.3 1.3l10-6.5a1.5 1.5 0 0 0 0-2.6l-10-6.5A1.5 1.5 0 0 0 8 5.5z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-name">TikTok<span class="brand-accent">DL</span></span>
+    </a>
+    <nav class="header-nav" aria-label="Enlaces">
+      <a class="ghost-link" href="#como-funciona">Cómo funciona</a>
+      <a class="ghost-link" href="https://github.com/LordDarkness767/tema6-indexos" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow"><span class="dot" aria-hidden="true"></span> Descargador de vídeos públicos</span>
+      <h1>Guarda vídeos de TikTok<br><span class="gradient-text">en MP4, sin marca de agua.</span></h1>
+      <p class="lede">Pega el enlace de un vídeo público y descárgalo en segundos. Sin instalar nada, sin iniciar sesión y directamente en tu navegador.</p>
+    </section>
+
+    <section class="search-card" aria-label="Buscar vídeo de TikTok">
+      <form id="search-form" class="search-form" novalidate>
+        <div class="input-wrap">
+          <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="url-input" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="https://www.tiktok.com/@usuario/video/..." aria-label="Enlace del vídeo de TikTok" aria-describedby="search-hint">
+          <button type="button" id="clear-btn" class="icon-btn clear-btn" aria-label="Borrar enlace" hidden>×</button>
+          <button type="button" id="paste-btn" class="icon-btn paste-btn" title="Pegar desde el portapapeles">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="4" rx="1"></rect>
+              <path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"></path>
+            </svg>
+            <span>Pegar</span>
+          </button>
+        </div>
+        <button type="submit" id="search-btn" class="primary-btn">
+          <span class="spinner" hidden aria-hidden="true"></span>
+          <span class="btn-label">Buscar vídeo</span>
+        </button>
+      </form>
+      <div class="search-foot">
+        <p id="search-hint" class="hint">Acepta enlaces <code>tiktok.com</code>, <code>vm.tiktok.com</code> y <code>vt.tiktok.com</code>.</p>
+        <button type="button" id="sample-btn" class="text-btn">Probar con un ejemplo</button>
+      </div>
+    </section>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section id="result" class="result" aria-labelledby="result-title" hidden>
+      <div class="result-grid">
+        <div class="preview">
+          <div class="preview-frame">
+            <img id="result-cover" class="cover" alt="" decoding="async" referrerpolicy="no-referrer">
+            <div id="cover-fallback" class="cover-fallback" aria-hidden="true" hidden>▶</div>
+            <video id="result-video" class="video" controls playsinline preload="none" aria-label="Vista previa del vídeo" hidden></video>
+            <button type="button" id="play-btn" class="play-btn" aria-label="Reproducir vista previa">
+              <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1.5 1.5 0 0 0 2.3 1.3l10-6.5a1.5 1.5 0 0 0 0-2.6l-10-6.5A1.5 1.5 0 0 0 8 5.5z" fill="currentColor"/></svg>
+            </button>
+            <span id="result-duration" class="duration-badge" hidden></span>
+          </div>
+          <p class="preview-note">Vista previa · el vídeo se reproduce desde TikTok</p>
+        </div>
+
+        <div class="details">
+          <div class="author-row">
+            <div class="avatar">
+              <img id="result-avatar" alt="" decoding="async" referrerpolicy="no-referrer">
+              <span id="avatar-fallback" class="avatar-fallback" aria-hidden="true" hidden></span>
+            </div>
+            <div class="author-meta">
+              <p id="result-nickname" class="nickname"></p>
+              <a id="result-handle" class="handle" target="_blank" rel="noopener noreferrer"></a>
+            </div>
+            <div class="author-actions">
+              <button type="button" id="copy-btn" class="ghost-btn">Copiar enlace</button>
+              <a id="result-open" class="ghost-btn" target="_blank" rel="noopener noreferrer">Ver en TikTok ↗</a>
+            </div>
+          </div>
+
+          <p id="result-title" class="result-title"></p>
+          <div id="result-stats" class="stats"></div>
+
+          <div class="download-block">
+            <div class="download-head">
+              <h2>Descargar vídeo</h2>
+              <span class="muted">MP4</span>
+            </div>
+            <div class="download-options">
+              <button type="button" class="download-btn" id="dl-hd" data-quality="hd">
+                <span class="dl-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                </span>
+                <span class="dl-text"><strong>HD</strong><small>Sin marca de agua</small></span>
+                <span class="dl-size" id="size-hd"></span>
+              </button>
+              <button type="button" class="download-btn" id="dl-normal" data-quality="normal">
+                <span class="dl-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                </span>
+                <span class="dl-text"><strong>Estándar</strong><small>Sin marca de agua</small></span>
+                <span class="dl-size" id="size-normal"></span>
+              </button>
+              <button type="button" class="download-btn" id="dl-wm" data-quality="wm">
+                <span class="dl-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>
+                </span>
+                <span class="dl-text"><strong>Con marca</strong><small>Versión original de TikTok</small></span>
+                <span class="dl-size" id="size-wm"></span>
+              </button>
+            </div>
+
+            <div id="progress" class="progress" hidden>
+              <div class="progress-bar" role="progressbar" aria-label="Progreso de la descarga"><span id="progress-fill"></span></div>
+              <div class="progress-meta">
+                <span id="progress-text">Preparando…</span>
+                <button type="button" id="cancel-download" class="text-btn" hidden>Cancelar</button>
+              </div>
+            </div>
+            <p class="hint">Los enlaces de descarga son temporales. Descarga el vídeo ahora.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="history-section" class="history" hidden aria-labelledby="history-title">
+      <div class="section-head">
+        <h2 id="history-title">Búsquedas recientes</h2>
+        <button type="button" id="clear-history" class="text-btn">Borrar</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+
+    <section id="como-funciona" class="features" aria-labelledby="features-title">
+      <h2 id="features-title" class="sr-only">Cómo funciona</h2>
+      <article class="feature">
+        <span class="feature-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+        </span>
+        <h3>Sin marca de agua</h3>
+        <p>Descarga el MP4 original cuando el vídeo lo permite, sin el logo sobreimpreso.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4L12 3z"></path></svg>
+        </span>
+        <h3>Calidad HD</h3>
+        <p>Elige entre la versión HD, la estándar o la copia con marca de agua.</p>
+      </article>
+      <article class="feature">
+        <span class="feature-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+        </span>
+        <h3>En tu navegador</h3>
+        <p>La descarga se procesa en tu dispositivo. No guardamos tu historial en ningún servidor.</p>
+      </article>
+    </section>
+
+    <section class="notice" aria-labelledby="notice-title">
+      <h2 id="notice-title">Uso responsable</h2>
+      <p>Esta herramienta está pensada para descargar <strong>vídeos públicos propios o con permiso del autor</strong>. No descarga historias, contenido privado ni vídeos eliminados. Respeta los derechos de autor y los Términos de TikTok. Este sitio no está afiliado a TikTok.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>TikTok Downloader · HTML, CSS y JavaScript sin frameworks.</p>
+    <p><a href="https://github.com/LordDarkness767/tema6-indexos" target="_blank" rel="noopener noreferrer">Ver el código en GitHub ↗</a></p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
