@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Descargar imagen de publicación de Instagram</title>
+  <meta name="description" content="Obtén la imagen de vista previa de una publicación pública de Instagram.">
+  <meta name="theme-color" content="#08080d">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <noscript>
+    <p class="noscript">Esta herramienta necesita JavaScript para funcionar.</p>
+  </noscript>
+
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Inicio">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8 5.5v13a1.5 1.5 0 0 0 2.3 1.3l10-6.5a1.5 1.5 0 0 0 0-2.6l-10-6.5A1.5 1.5 0 0 0 8 5.5z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-name">TikTok<span class="brand-accent">DL</span></span>
+    </a>
+    <nav class="header-nav" aria-label="Enlaces">
+      <a class="ghost-link" href="./">TikTok video</a>
+      <a class="ghost-link" href="perfiles.html">Perfiles TikTok</a>
+      <a class="ghost-link" href="ig-profile.html">IG foto perfil</a>
+      <a class="ghost-link" href="ig-posts.html">IG publicaciones</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow"><span class="dot" aria-hidden="true"></span> Instagram</span>
+      <h1>Imagen de publicación<br><span class="gradient-text">de Instagram (pública).</span></h1>
+      <p class="lede">Pega el enlace de un post o reel público. Se intentará obtener la imagen de vista previa.</p>
+    </section>
+
+    <section class="search-card" aria-label="Buscar publicación de Instagram">
+      <form id="ig-post-form" class="search-form" novalidate>
+        <div class="input-wrap">
+          <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="ig-post-input" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/..." aria-label="Enlace de publicación de Instagram">
+          <button type="button" id="ig-post-clear" class="icon-btn clear-btn" aria-label="Borrar" hidden>×</button>
+        </div>
+        <button type="submit" id="ig-post-btn" class="primary-btn">
+          <span class="spinner" hidden aria-hidden="true"></span>
+          <span class="btn-label">Buscar publicación</span>
+        </button>
+      </form>
+      <p class="hint" style="margin-top:12px;">Solo publicaciones públicas. Si es un video/reel, normalmente se obtiene la miniatura (thumbnail).</p>
+    </section>
+
+    <div id="ig-post-status" class="status" role="status" aria-live="polite"></div>
+
+    <section id="ig-post-result" class="result" aria-labelledby="ig-post-title" hidden>
+      <div class="result-grid">
+        <div class="preview">
+          <div class="preview-frame">
+            <img id="ig-post-img" class="cover" alt="Vista previa" decoding="async" referrerpolicy="no-referrer">
+          </div>
+        </div>
+        <div class="details">
+          <p id="ig-post-title" class="result-title"></p>
+          <p id="ig-post-author" class="muted"></p>
+          <a id="ig-post-open" class="ghost-btn" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:8px;">Abrir en Instagram ↗</a>
+          <a id="ig-post-download" class="primary-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:12px;text-decoration:none;">Abrir imagen (guardar desde el navegador)</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Solo contenido público. Respeta derechos de autor y términos de Instagram.</p>
+  </footer>
+
+  <script src="ig-posts.js"></script>
+</body>
+</html>

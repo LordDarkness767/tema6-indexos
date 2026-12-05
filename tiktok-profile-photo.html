@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Descargar foto de perfil de TikTok</title>
+  <meta name="description" content="Obtén la foto de perfil pública de una cuenta de TikTok.">
+  <meta name="theme-color" content="#08080d">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <noscript>
+    <p class="noscript">Esta herramienta necesita JavaScript para funcionar.</p>
+  </noscript>
+
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Inicio">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M8 5.5v13a1.5 1.5 0 0 0 2.3 1.3l10-6.5a1.5 1.5 0 0 0 0-2.6l-10-6.5A1.5 1.5 0 0 0 8 5.5z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-name">TikTok<span class="brand-accent">DL</span></span>
+    </a>
+    <nav class="header-nav" aria-label="Enlaces">
+      <a class="ghost-link" href="./">TikTok video</a>
+      <a class="ghost-link" href="perfiles.html">Perfiles TikTok</a>
+      <a class="ghost-link" href="tiktok-profile-photo.html">TikTok foto perfil</a>
+      <a class="ghost-link" href="ig-profile.html">IG foto perfil</a>
+      <a class="ghost-link" href="ig-posts.html">IG publicaciones</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow"><span class="dot" aria-hidden="true"></span> TikTok</span>
+      <h1>Foto de perfil de TikTok<br><span class="gradient-text">pública.</span></h1>
+      <p class="lede">Escribe un usuario o pega el enlace del perfil de TikTok.</p>
+    </section>
+
+    <section class="search-card" aria-label="Buscar foto de perfil de TikTok">
+      <form id="tt-profile-form" class="search-form" novalidate>
+        <div class="input-wrap">
+          <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="tt-profile-input" name="user" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@usuario o https://tiktok.com/@usuario" aria-label="Usuario o enlace de TikTok">
+          <button type="button" id="tt-profile-clear" class="icon-btn clear-btn" aria-label="Borrar" hidden>×</button>
+        </div>
+        <button type="submit" id="tt-profile-btn" class="primary-btn">
+          <span class="spinner" hidden aria-hidden="true"></span>
+          <span class="btn-label">Buscar foto</span>
+        </button>
+      </form>
+    </section>
+
+    <div id="tt-profile-status" class="status" role="status" aria-live="polite"></div>
+
+    <section id="tt-profile-result" class="result" aria-labelledby="tt-profile-title" hidden>
+      <div class="result-grid">
+        <div class="preview">
+          <div class="preview-frame" style="aspect-ratio:1/1;max-width:320px;">
+            <img id="tt-profile-img" class="cover" alt="Foto de perfil" decoding="async" referrerpolicy="no-referrer" style="object-fit:cover;">
+          </div>
+        </div>
+        <div class="details">
+          <p id="tt-profile-title" class="result-title"></p>
+          <p id="tt-profile-handle" class="handle"></p>
+          <a id="tt-profile-open" class="ghost-btn" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:8px;">Abrir en TikTok ↗</a>
+          <a id="tt-profile-download" class="primary-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:12px;text-decoration:none;">Abrir imagen (guardar desde el navegador)</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Solo contenido público. Respeta derechos de autor y términos de TikTok.</p>
+  </footer>
+
+  <script src="tiktok-profile-photo.js"></script>
+</body>
+</html>
