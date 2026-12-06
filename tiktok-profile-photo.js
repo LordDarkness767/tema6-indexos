@@ -1,10 +1,23 @@
 (() => {
   "use strict";
 
+  const {
+    fetchJinaText,
+    fetchTextWithProxies,
+    firstImageFromMarkdown,
+    firstWorkingImage,
+    isReachable,
+    decodeEscapes,
+    downloadImage,
+    openImage
+  } = window.MediaUtils;
+
   const $ = (s, r = document) => r.querySelector(s);
   const input = $("#tt-profile-input");
   const form = $("#tt-profile-form");
   const btn = $("#tt-profile-btn");
+  const btnLabel = btn.querySelector(".btn-label");
+  const spinner = btn.querySelector(".spinner");
   const clearBtn = $("#tt-profile-clear");
   const statusEl = $("#tt-profile-status");
   const resultEl = $("#tt-profile-result");
@@ -12,78 +25,157 @@
   const titleEl = $("#tt-profile-title");
   const handleEl = $("#tt-profile-handle");
   const openEl = $("#tt-profile-open");
-  const dlEl = $("#tt-profile-download");
+  const downloadEl = $("#tt-profile-download");
+
+  let currentImage = null;
+  let currentUsername = null;
 
   function setStatus(msg, type = "") {
     statusEl.textContent = msg || "";
     statusEl.className = "status" + (type ? " " + type : "");
   }
 
-  function parseUsername(v) {
-    v = (v || "").trim();
-    if (!v) return null;
-    const m = v.match(/tiktok\.com\/@?([A-Za-z0-9._]+)/i);
-    if (m) return m[1];
-    const cleaned = v.replace(/^@/, "").split(/[/?#\s]/)[0];
+  function setBusy(busy, label = "Buscar foto") {
+    btn.disabled = busy;
+    btnLabel.textContent = busy ? "Buscando…" : label;
+    spinner.hidden = !busy;
+  }
+
+  function parseUsername(value) {
+    const raw = (value || "").trim();
+    if (!raw) return null;
+    const urlMatch = raw.match(/tiktok\.com\/@?([A-Za-z0-9._]+)/i);
+    if (urlMatch) return urlMatch[1];
+    const cleaned = raw.replace(/^@/, "").split(/[/?#\s]/)[0];
     return /^[A-Za-z0-9._]{1,40}$/.test(cleaned) ? cleaned : null;
+  }
+
+  function findAvatarInHtml(html) {
+    const patterns = [
+      /"avatarLarger"\s*:\s*"([^"]+)"/i,
+      /"avatarMedium"\s*:\s*"([^"]+)"/i,
+      /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+      /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i
+    ];
+    for (const pattern of patterns) {
+      const match = html.match(pattern);
+      if (match) return decodeEscapes(match[1]);
+    }
+    return null;
+  }
+
+  async function findAvatar(username) {
+    const profileUrl = "https://www.tiktok.com/@" + username;
+
+    // 1) Unavatar devuelve el avatar de TikTok con CORS y es muy rápido.
+    const unavatarUrl = "https://unavatar.io/tiktok/" + encodeURIComponent(username);
+    let image = null;
+    if (await isReachable(unavatarUrl)) {
+      image = await firstWorkingImage([unavatarUrl]);
+      if (image) return image;
+    }
+
+    // 2) Lectura de la página del perfil a través de Jina Reader.
+    let markdown = null;
+    try {
+      markdown = await fetchJinaText(profileUrl);
+    } catch (_) {
+      // Continuamos con los proxies.
+    }
+
+    if (markdown) {
+      if (/couldn[’']?t find this account|no se pudo encontrar esta cuenta/i.test(markdown)) {
+        throw new Error("Ese usuario de TikTok no existe. Revisa el nombre e inténtalo de nuevo.");
+      }
+      const fromMarkdown =
+        firstImageFromMarkdown(markdown, (alt) => /avatar|perfil|profile/i.test(alt)) ||
+        firstImageFromMarkdown(markdown);
+      if (fromMarkdown) {
+        image = await firstWorkingImage([fromMarkdown]);
+        if (image) return image;
+      }
+    }
+
+    // 3) HTML del perfil a través de proxies CORS (solo si Jina no respondió).
+    if (!markdown) {
+      try {
+        const html = await fetchTextWithProxies(profileUrl);
+        const fromHtml = findAvatarInHtml(html);
+        if (fromHtml) {
+          image = await firstWorkingImage([fromHtml]);
+          if (image) return image;
+        }
+      } catch (_) {
+        // Sin más opciones: se muestra el error de abajo.
+      }
+    }
+
+    throw new Error(
+      "No se encontró la foto. Comprueba que el usuario existe y que la cuenta es pública."
+    );
   }
 
   input.addEventListener("input", () => {
     clearBtn.hidden = !input.value;
   });
+
   clearBtn.addEventListener("click", () => {
     input.value = "";
     input.focus();
     clearBtn.hidden = true;
     resultEl.hidden = true;
+    currentImage = null;
+    currentUsername = null;
     setStatus("");
   });
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  downloadEl.addEventListener("click", async () => {
+    if (!currentImage || !currentUsername) return;
+    const original = downloadEl.textContent;
+    downloadEl.disabled = true;
+    downloadEl.textContent = "Descargando…";
+    try {
+      await downloadImage(currentImage, "tiktok-" + currentUsername + ".jpg");
+      setStatus("Foto descargada.", "success");
+    } catch (_) {
+      setStatus("El navegador bloqueó la descarga. Abrimos la imagen en otra pestaña.", "info");
+      openImage(currentImage);
+    } finally {
+      downloadEl.disabled = false;
+      downloadEl.textContent = original;
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
     const username = parseUsername(input.value);
     if (!username) {
-      setStatus("Escribe un usuario válido de TikTok (ej: @usuario).", "error");
+      setStatus("Escribe un usuario válido de TikTok (por ejemplo, @tiktok).", "error");
       return;
     }
-    const profileUrl = "https://www.tiktok.com/@" + username;
-    const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(profileUrl);
 
-    setStatus("Buscando…", "loading");
-    btn.disabled = true;
+    setStatus("Buscando la foto de perfil…", "info");
+    setBusy(true);
     resultEl.hidden = true;
 
     try {
-      const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(25000) });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const html = await res.text();
-      let avatarUrl = null;
-      const og = html.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i);
-      if (og) avatarUrl = og[1].replace(/&amp;/g, "&");
-      if (!avatarUrl) {
-        const tw = html.match(/<meta[^>]+name="twitter:image"[^>]+content="([^"]+)"/i);
-        if (tw) avatarUrl = tw[1].replace(/&amp;/g, "&");
-      }
-      // Try alternate patterns
-      if (!avatarUrl) {
-        const m2 = html.match(/"avatarLarger":"([^"]+)"/i);
-        if (m2) avatarUrl = m2[1].replace(/\\u002F/g, "/").replace(/\\\//g, "/");
-      }
-      if (!avatarUrl) {
-        throw new Error("No se encontró la imagen de perfil. Puede ser privada o TikTok bloqueó la consulta.");
-      }
-      imgEl.src = avatarUrl;
+      const profileUrl = "https://www.tiktok.com/@" + username;
+      const image = await findAvatar(username);
+      currentImage = image;
+      currentUsername = username;
+
+      imgEl.src = image;
       titleEl.textContent = "@" + username;
       handleEl.textContent = profileUrl;
       openEl.href = profileUrl;
-      dlEl.href = avatarUrl;
       resultEl.hidden = false;
-      setStatus("Foto de perfil encontrada.", "ok");
+      setStatus("Foto de perfil encontrada.", "success");
+      resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
       console.error(err);
-      setStatus("No se pudo obtener la foto de perfil. Intenta desde 'Perfiles TikTok' o abre el perfil directamente.", "error");
+      setStatus(err.message || "No se pudo obtener la foto de perfil.", "error");
     } finally {
-      btn.disabled = false;
+      setBusy(false);
     }
   });
 })();

@@ -138,12 +138,14 @@ main,
 
 .header-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: flex-end;
+  gap: 0.25rem;
 }
 
 .ghost-link {
-  padding: 0.5rem 0.7rem;
+  padding: 0.45rem 0.55rem;
   border-radius: 10px;
   color: var(--muted);
   font-size: 0.86rem;
@@ -155,6 +157,12 @@ main,
 .ghost-link:hover {
   color: var(--text);
   background: rgba(255, 255, 255, 0.05);
+}
+
+.ghost-link[aria-current="page"] {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 .hero {
@@ -707,6 +715,43 @@ main,
   font-size: 1.03rem;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.photo-title {
+  margin-top: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.photo-frame {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: #101018;
+}
+
+.photo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.result-actions .primary-btn,
+.result-actions .ghost-btn {
+  min-height: 44px;
+  text-decoration: none;
 }
 
 .stats {
@@ -1520,6 +1565,22 @@ body.player-open {
   color: var(--cyan);
 }
 
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 0.35rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.footer-nav a {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
 .noscript {
   margin: 0;
   padding: 0.8rem 1rem;
@@ -1597,8 +1658,21 @@ body.player-open {
     width: min(100% - 1.2rem, 1080px);
   }
 
-  .header-nav .ghost-link.hide-sm {
-    display: none;
+  .site-header {
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1rem 0;
+  }
+
+  .header-nav {
+    width: 100%;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+
+  .header-nav .ghost-link {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.78rem;
   }
 
   .hero {

@@ -21,12 +21,14 @@
       </span>
       <span class="brand-name">TikTok<span class="brand-accent">DL</span></span>
     </a>
-    <nav class="header-nav" aria-label="Enlaces">
-      <a class="ghost-link" href="./">TikTok video</a>
+    <nav class="header-nav" aria-label="Navegación principal">
+      <a class="ghost-link" href="./">TikTok vídeo</a>
       <a class="ghost-link" href="perfiles.html">Perfiles TikTok</a>
-      <a class="ghost-link" href="tiktok-profile-photo.html">TikTok foto perfil</a>
-      <a class="ghost-link" href="ig-profile.html">IG foto perfil</a>
-      <a class="ghost-link" href="ig-posts.html">IG publicaciones</a>
+      <a class="ghost-link" href="tiktok-profile-photo.html" aria-current="page">TikTok foto</a>
+      <a class="ghost-link" href="ig-profile.html">IG foto</a>
+      <a class="ghost-link" href="ig-posts.html">Publicaciones IG</a>
+      <a class="ghost-link" href="index.html#como-funciona">Cómo funciona</a>
+      <a class="ghost-link" href="https://github.com/LordDarkness767/tema6-indexos" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </nav>
   </header>
 
@@ -52,6 +54,7 @@
           <span class="btn-label">Buscar foto</span>
         </button>
       </form>
+      <p class="hint" style="margin-top:12px;">Solo perfiles públicos. También acepta el enlace completo del perfil de TikTok.</p>
     </section>
 
     <div id="tt-profile-status" class="status" role="status" aria-live="polite"></div>
@@ -59,24 +62,35 @@
     <section id="tt-profile-result" class="result" aria-labelledby="tt-profile-title" hidden>
       <div class="result-grid">
         <div class="preview">
-          <div class="preview-frame" style="aspect-ratio:1/1;max-width:320px;">
-            <img id="tt-profile-img" class="cover" alt="Foto de perfil" decoding="async" referrerpolicy="no-referrer" style="object-fit:cover;">
+          <div class="photo-frame">
+            <img id="tt-profile-img" class="photo-img" alt="Foto de perfil de TikTok" decoding="async" referrerpolicy="no-referrer">
           </div>
         </div>
         <div class="details">
-          <p id="tt-profile-title" class="result-title"></p>
+          <p id="tt-profile-title" class="result-title photo-title"></p>
           <p id="tt-profile-handle" class="handle"></p>
-          <a id="tt-profile-open" class="ghost-btn" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:8px;">Abrir en TikTok ↗</a>
-          <a id="tt-profile-download" class="primary-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:12px;text-decoration:none;">Abrir imagen (guardar desde el navegador)</a>
+          <div class="result-actions">
+            <button type="button" id="tt-profile-download" class="primary-btn">Descargar foto</button>
+            <a id="tt-profile-open" class="ghost-btn" target="_blank" rel="noopener noreferrer">Abrir en TikTok ↗</a>
+          </div>
+          <p class="hint">Si la descarga no empieza, se abrirá la imagen en una pestaña nueva para guardarla.</p>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
+    <nav class="footer-nav" aria-label="Páginas del sitio">
+      <a href="./">TikTok vídeo</a>
+      <a href="perfiles.html">Perfiles TikTok</a>
+      <a href="tiktok-profile-photo.html">TikTok foto</a>
+      <a href="ig-profile.html">IG foto</a>
+      <a href="ig-posts.html">Publicaciones IG</a>
+    </nav>
     <p>Solo contenido público. Respeta derechos de autor y términos de TikTok.</p>
   </footer>
 
+  <script src="media-utils.js"></script>
   <script src="tiktok-profile-photo.js"></script>
 </body>
 </html>

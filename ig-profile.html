@@ -21,11 +21,14 @@
       </span>
       <span class="brand-name">TikTok<span class="brand-accent">DL</span></span>
     </a>
-    <nav class="header-nav" aria-label="Enlaces">
-      <a class="ghost-link" href="./">TikTok video</a>
+    <nav class="header-nav" aria-label="Navegación principal">
+      <a class="ghost-link" href="./">TikTok vídeo</a>
       <a class="ghost-link" href="perfiles.html">Perfiles TikTok</a>
-      <a class="ghost-link" href="ig-profile.html">IG foto perfil</a>
-      <a class="ghost-link" href="ig-posts.html">IG publicaciones</a>
+      <a class="ghost-link" href="tiktok-profile-photo.html">TikTok foto</a>
+      <a class="ghost-link" href="ig-profile.html" aria-current="page">IG foto</a>
+      <a class="ghost-link" href="ig-posts.html">Publicaciones IG</a>
+      <a class="ghost-link" href="index.html#como-funciona">Cómo funciona</a>
+      <a class="ghost-link" href="https://github.com/LordDarkness767/tema6-indexos" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </nav>
   </header>
 
@@ -51,7 +54,7 @@
           <span class="btn-label">Buscar foto</span>
         </button>
       </form>
-      <p class="hint" style="margin-top:12px;">Nota: por restricciones de Instagram/CORS, puede fallar desde el navegador. Si falla, abre el perfil en Instagram.</p>
+      <p class="hint" style="margin-top:12px;">Solo perfiles públicos. Si la foto no aparece, comprueba el usuario o abre el perfil directamente en Instagram.</p>
     </section>
 
     <div id="ig-profile-status" class="status" role="status" aria-live="polite"></div>
@@ -59,23 +62,35 @@
     <section id="ig-profile-result" class="result" aria-labelledby="ig-profile-title" hidden>
       <div class="result-grid">
         <div class="preview">
-          <div class="preview-frame" style="aspect-ratio:1/1;max-width:320px;">
-            <img id="ig-profile-img" class="cover" alt="Foto de perfil" decoding="async" referrerpolicy="no-referrer" style="object-fit:cover;">
+          <div class="photo-frame">
+            <img id="ig-profile-img" class="photo-img" alt="Foto de perfil de Instagram" decoding="async" referrerpolicy="no-referrer">
           </div>
         </div>
         <div class="details">
-          <p id="ig-profile-title" class="result-title"></p>
-          <a id="ig-profile-open" class="ghost-btn" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:8px;">Abrir en Instagram ↗</a>
-          <a id="ig-profile-download" class="primary-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:12px;text-decoration:none;">Abrir imagen (guardar desde el navegador)</a>
+          <p id="ig-profile-title" class="result-title photo-title"></p>
+          <p class="muted">Foto de perfil pública</p>
+          <div class="result-actions">
+            <button type="button" id="ig-profile-download" class="primary-btn">Descargar foto</button>
+            <a id="ig-profile-open" class="ghost-btn" target="_blank" rel="noopener noreferrer">Abrir en Instagram ↗</a>
+          </div>
+          <p class="hint">Si la descarga no empieza, se abrirá la imagen en una pestaña nueva para guardarla.</p>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
+    <nav class="footer-nav" aria-label="Páginas del sitio">
+      <a href="./">TikTok vídeo</a>
+      <a href="perfiles.html">Perfiles TikTok</a>
+      <a href="tiktok-profile-photo.html">TikTok foto</a>
+      <a href="ig-profile.html">IG foto</a>
+      <a href="ig-posts.html">Publicaciones IG</a>
+    </nav>
     <p>Solo contenido público. Respeta derechos de autor y términos de Instagram.</p>
   </footer>
 
+  <script src="media-utils.js"></script>
   <script src="ig-profile.js"></script>
 </body>
 </html>

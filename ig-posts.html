@@ -21,11 +21,14 @@
       </span>
       <span class="brand-name">TikTok<span class="brand-accent">DL</span></span>
     </a>
-    <nav class="header-nav" aria-label="Enlaces">
-      <a class="ghost-link" href="./">TikTok video</a>
+    <nav class="header-nav" aria-label="Navegación principal">
+      <a class="ghost-link" href="./">TikTok vídeo</a>
       <a class="ghost-link" href="perfiles.html">Perfiles TikTok</a>
-      <a class="ghost-link" href="ig-profile.html">IG foto perfil</a>
-      <a class="ghost-link" href="ig-posts.html">IG publicaciones</a>
+      <a class="ghost-link" href="tiktok-profile-photo.html">TikTok foto</a>
+      <a class="ghost-link" href="ig-profile.html">IG foto</a>
+      <a class="ghost-link" href="ig-posts.html" aria-current="page">Publicaciones IG</a>
+      <a class="ghost-link" href="index.html#como-funciona">Cómo funciona</a>
+      <a class="ghost-link" href="https://github.com/LordDarkness767/tema6-indexos" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </nav>
   </header>
 
@@ -59,24 +62,35 @@
     <section id="ig-post-result" class="result" aria-labelledby="ig-post-title" hidden>
       <div class="result-grid">
         <div class="preview">
-          <div class="preview-frame">
-            <img id="ig-post-img" class="cover" alt="Vista previa" decoding="async" referrerpolicy="no-referrer">
+          <div class="photo-frame">
+            <img id="ig-post-img" class="photo-img" alt="Imagen de la publicación de Instagram" decoding="async" referrerpolicy="no-referrer">
           </div>
         </div>
         <div class="details">
-          <p id="ig-post-title" class="result-title"></p>
+          <p id="ig-post-title" class="result-title photo-title"></p>
           <p id="ig-post-author" class="muted"></p>
-          <a id="ig-post-open" class="ghost-btn" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:8px;">Abrir en Instagram ↗</a>
-          <a id="ig-post-download" class="primary-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin-top:12px;text-decoration:none;">Abrir imagen (guardar desde el navegador)</a>
+          <div class="result-actions">
+            <button type="button" id="ig-post-download" class="primary-btn">Descargar imagen</button>
+            <a id="ig-post-open" class="ghost-btn" target="_blank" rel="noopener noreferrer">Abrir en Instagram ↗</a>
+          </div>
+          <p class="hint">Si es un reel o vídeo, se descarga la miniatura. La descarga abre la imagen en una pestaña nueva si el navegador la bloquea.</p>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
+    <nav class="footer-nav" aria-label="Páginas del sitio">
+      <a href="./">TikTok vídeo</a>
+      <a href="perfiles.html">Perfiles TikTok</a>
+      <a href="tiktok-profile-photo.html">TikTok foto</a>
+      <a href="ig-profile.html">IG foto</a>
+      <a href="ig-posts.html">Publicaciones IG</a>
+    </nav>
     <p>Solo contenido público. Respeta derechos de autor y términos de Instagram.</p>
   </footer>
 
+  <script src="media-utils.js"></script>
   <script src="ig-posts.js"></script>
 </body>
 </html>

@@ -1,30 +1,109 @@
 (() => {
   "use strict";
 
+  const {
+    fetchJinaText,
+    fetchTextWithProxies,
+    firstImageFromMarkdown,
+    firstWorkingImage,
+    decodeEscapes,
+    downloadImage,
+    openImage
+  } = window.MediaUtils;
+
   const $ = (s, r = document) => r.querySelector(s);
   const input = $("#ig-profile-input");
   const form = $("#ig-profile-form");
   const btn = $("#ig-profile-btn");
+  const btnLabel = btn.querySelector(".btn-label");
+  const spinner = btn.querySelector(".spinner");
   const clearBtn = $("#ig-profile-clear");
   const statusEl = $("#ig-profile-status");
   const resultEl = $("#ig-profile-result");
   const imgEl = $("#ig-profile-img");
   const titleEl = $("#ig-profile-title");
   const openEl = $("#ig-profile-open");
-  const dlEl = $("#ig-profile-download");
+  const downloadEl = $("#ig-profile-download");
+
+  let currentImage = null;
+  let currentUsername = null;
 
   function setStatus(msg, type = "") {
     statusEl.textContent = msg || "";
     statusEl.className = "status" + (type ? " " + type : "");
   }
 
-  function parseUsername(v) {
-    v = (v || "").trim();
-    if (!v) return null;
-    const m = v.match(/instagram\.com\/(?:@)?([A-Za-z0-9._]+)/i);
-    if (m) return m[1];
-    const cleaned = v.replace(/^@/, "").split(/[/?#\s]/)[0];
+  function setBusy(busy) {
+    btn.disabled = busy;
+    btnLabel.textContent = busy ? "Buscando…" : "Buscar foto";
+    spinner.hidden = !busy;
+  }
+
+  function parseUsername(value) {
+    const raw = (value || "").trim();
+    if (!raw) return null;
+    const urlMatch = raw.match(/instagram\.com\/(?:@)?([A-Za-z0-9._]+)/i);
+    if (urlMatch) return urlMatch[1];
+    const cleaned = raw.replace(/^@/, "").split(/[/?#\s]/)[0];
     return /^[A-Za-z0-9._]{1,40}$/.test(cleaned) ? cleaned : null;
+  }
+
+  function findAvatarInHtml(html) {
+    const patterns = [
+      /"profile_pic_url_hd"\s*:\s*"([^"]+)"/i,
+      /"profile_pic_url"\s*:\s*"([^"]+)"/i,
+      /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i
+    ];
+    for (const pattern of patterns) {
+      const match = html.match(pattern);
+      if (match) return decodeEscapes(match[1]);
+    }
+    return null;
+  }
+
+  async function findAvatar(username) {
+    const profileUrl = "https://www.instagram.com/" + username + "/";
+    const embedUrl = profileUrl + "embed/";
+
+    // 1) Jina Reader devuelve el HTML del embed en Markdown y permite CORS.
+    let markdown = null;
+    try {
+      markdown = await fetchJinaText(embedUrl);
+    } catch (_) {
+      // Continuamos con los proxies.
+    }
+
+    if (markdown) {
+      if (/may be broken|profile may have been removed|link to this profile/i.test(markdown)) {
+        throw new Error("Ese perfil de Instagram no existe o ha sido eliminado.");
+      }
+      const candidate =
+        firstImageFromMarkdown(markdown, (alt) => /profile picture|profile pic|foto de perfil|avatar/i.test(alt)) ||
+        firstImageFromMarkdown(markdown, (alt) => /^image 1$/i.test(alt)) ||
+        firstImageFromMarkdown(markdown);
+      if (candidate) {
+        const working = await firstWorkingImage([candidate]);
+        if (working) return working;
+      }
+    }
+
+    // 2) HTML del embed a través de proxies CORS (solo si Jina no respondió).
+    if (!markdown) {
+      try {
+        const html = await fetchTextWithProxies(embedUrl);
+        const candidate = findAvatarInHtml(html);
+        if (candidate) {
+          const working = await firstWorkingImage([candidate]);
+          if (working) return working;
+        }
+      } catch (_) {
+        // Sin más opciones.
+      }
+    }
+
+    throw new Error(
+      "No se encontró la foto. Comprueba que el usuario existe y que la cuenta es pública."
+    );
   }
 
   input.addEventListener("input", () => {
@@ -36,49 +115,57 @@
     input.focus();
     clearBtn.hidden = true;
     resultEl.hidden = true;
+    currentImage = null;
+    currentUsername = null;
     setStatus("");
   });
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  downloadEl.addEventListener("click", async () => {
+    if (!currentImage || !currentUsername) return;
+    const original = downloadEl.textContent;
+    downloadEl.disabled = true;
+    downloadEl.textContent = "Descargando…";
+    try {
+      await downloadImage(currentImage, "instagram-" + currentUsername + ".jpg");
+      setStatus("Foto descargada.", "success");
+    } catch (_) {
+      setStatus("El navegador bloqueó la descarga. Abrimos la imagen en otra pestaña.", "info");
+      openImage(currentImage);
+    } finally {
+      downloadEl.disabled = false;
+      downloadEl.textContent = original;
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
     const username = parseUsername(input.value);
     if (!username) {
-      setStatus("Escribe un usuario válido de Instagram (ej: @usuario).", "error");
+      setStatus("Escribe un usuario válido de Instagram (por ejemplo, @instagram).", "error");
       return;
     }
-    setStatus("Buscando…", "loading");
-    btn.disabled = true;
+
+    setStatus("Buscando la foto de perfil…", "info");
+    setBusy(true);
     resultEl.hidden = true;
 
-    // Try fetching public profile page via proxy
-    const profileUrl = "https://www.instagram.com/" + username + "/";
-    const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(profileUrl);
     try {
-      const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(20000) });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const html = await res.text();
-      // Try to find profile pic URL in meta tags or JSON
-      let avatarUrl = null;
-      const og = html.match(/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i);
-      if (og) avatarUrl = og[1].replace(/&amp;/g, "&");
-      if (!avatarUrl) {
-        const alt = html.match(/<meta[^>]+name="twitter:image"[^>]+content="([^"]+)"/i);
-        if (alt) avatarUrl = alt[1].replace(/&amp;/g, "&");
-      }
-      if (!avatarUrl) {
-        throw new Error("No se encontró la imagen de perfil. La cuenta puede ser privada o Instagram bloqueó la consulta.");
-      }
-      imgEl.src = avatarUrl;
+      const profileUrl = "https://www.instagram.com/" + username + "/";
+      const image = await findAvatar(username);
+      currentImage = image;
+      currentUsername = username;
+
+      imgEl.src = image;
       titleEl.textContent = "@" + username;
       openEl.href = profileUrl;
-      dlEl.href = avatarUrl;
       resultEl.hidden = false;
-      setStatus("Foto de perfil encontrada.", "ok");
+      setStatus("Foto de perfil encontrada.", "success");
+      resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
       console.error(err);
-      setStatus("No se pudo obtener la foto (posible bloqueo CORS o cuenta privada). Abre el perfil en Instagram y guarda la imagen manualmente.", "error");
+      setStatus(err.message || "No se pudo obtener la foto de perfil.", "error");
     } finally {
-      btn.disabled = false;
+      setBusy(false);
     }
   });
 })();
